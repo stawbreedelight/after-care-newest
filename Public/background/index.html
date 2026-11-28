@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mid Vanilla | Your Background</title>
+  <link rel="stylesheet" href="background.css?v=1">
+  <script src="background.js?v=1" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <a class="back-link" href="/">← Back to Mid Vanilla</a>
+      <p class="eyebrow">MID VANILLA · MAKE IT YOURS</p>
+      <h1>Your world, your way</h1>
+      <p>Choose a background that feels like you. Your choice stays on this device.</p>
+    </header>
+
+    <section class="customizer" aria-labelledby="customizerTitle">
+      <div class="preview-column">
+        <div class="panel-heading" id="customizerTitle">YOUR BACKGROUND PREVIEW <span>✦ ✧ ✦</span></div>
+        <div class="background-preview" id="backgroundPreview" role="img" aria-label="Preview of your chosen dashboard background">
+          <div class="preview-logo">Mid <em>Vanilla</em></div>
+          <div class="preview-panels">
+            <div>Our Relationship <span>♡</span></div>
+            <div>Favourite Games <span>✦</span></div>
+          </div>
+        </div>
+        <p class="hint">Your real dashboard cards and buttons will stay in place; only the page background changes.</p>
+      </div>
+
+      <div class="controls-column">
+        <h2>Choose your background</h2>
+        <p>Upload a photo, artwork, or one of your own fantasy landscapes.</p>
+        <label class="upload-area" for="backgroundFile">
+          <span aria-hidden="true" class="upload-symbol">✧</span>
+          <strong>Choose an image</strong>
+          <small>JPG, PNG, or WebP · up to 8 MB</small>
+          <input id="backgroundFile" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <div class="settings">
+          <label for="overlayRange">Cream overlay <strong id="overlayValue">30%</strong></label>
+          <input id="overlayRange" type="range" min="0" max="80" value="30" step="5">
+          <p class="hint">A soft cream overlay keeps text and cards easy to read.</p>
+        </div>
+        <div class="actions">
+          <button class="primary" id="saveBackground" type="button">Save background</button>
+          <button class="secondary" id="resetBackground" type="button">Use original background</button>
+        </div>
+        <p class="status" id="backgroundStatus" role="status" aria-live="polite"></p>
+        <a class="dashboard-link" href="/">Return to dashboard →</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
