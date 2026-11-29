@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mid Vanilla | Your Background</title>
-  <link rel="stylesheet" href="background.css?v=1">
-  <script src="background.js?v=1" defer></script>
+  <link rel="stylesheet" href="background.css?v=3">
+  <script src="background.js?v=3" defer></script>
 </head>
 <body>
   <main class="page">
@@ -13,7 +13,7 @@
       <a class="back-link" href="/">← Back to Mid Vanilla</a>
       <p class="eyebrow">MID VANILLA · MAKE IT YOURS</p>
       <h1>Your world, your way</h1>
-      <p>Choose a background that feels like you. Your choice stays on this device.</p>
+      <p>Choose a background and decide how much of your world shines through. Saved on this device.</p>
     </header>
 
     <section class="customizer" aria-labelledby="customizerTitle">
@@ -22,11 +22,11 @@
         <div class="background-preview" id="backgroundPreview" role="img" aria-label="Preview of your chosen dashboard background">
           <div class="preview-logo">Mid <em>Vanilla</em></div>
           <div class="preview-panels">
-            <div>Our Relationship <span>♡</span></div>
-            <div>Favourite Games <span>✦</span></div>
+            <div class="preview-card">Our Relationship <span class="preview-accent preview-green">The New Adventurers ♡</span></div>
+            <div class="preview-card">Favourite Games <span class="preview-accent preview-peach">Pillow Talk</span><span class="preview-accent preview-blue">Date Planner</span></div>
           </div>
         </div>
-        <p class="hint">Your real dashboard cards and buttons will stay in place; only the page background changes.</p>
+        <p class="hint">Preview the wallpaper, cream card surfaces, and colourful accents together. Text and avatar images always stay clear.</p>
       </div>
 
       <div class="controls-column">
@@ -38,14 +38,28 @@
           <small>JPG, PNG, or WebP · up to 8 MB</small>
           <input id="backgroundFile" type="file" accept="image/jpeg,image/png,image/webp">
         </label>
-        <div class="settings">
-          <label for="overlayRange">Cream overlay <strong id="overlayValue">30%</strong></label>
-          <input id="overlayRange" type="range" min="0" max="80" value="30" step="5">
-          <p class="hint">A soft cream overlay keeps text and cards easy to read.</p>
+        <div class="appearance-settings" aria-labelledby="appearanceTitle">
+          <h3 id="appearanceTitle">Let your background shine ✦</h3>
+          <div class="settings">
+            <label for="cardRange">Floating cream cards <output id="cardValue">97%</output></label>
+            <input id="cardRange" type="range" min="0" max="100" value="97" step="1">
+            <p class="hint">100% = solid cream · 0% = fully transparent.</p>
+          </div>
+          <div class="settings">
+            <label for="accentRange">Coloured sections <output id="accentValue">88%</output></label>
+            <input id="accentRange" type="range" min="0" max="100" value="88" step="1">
+            <p class="hint">Peach, pistachio, blueberry, lavender, and light-coloured tiles.</p>
+          </div>
+          <div class="settings">
+            <label for="overlayRange">Cream tint over wallpaper <output id="overlayValue">30%</output></label>
+            <input id="overlayRange" type="range" min="0" max="100" value="30" step="1">
+            <p class="hint">Lower values show more of your uploaded image.</p>
+          </div>
         </div>
         <div class="actions">
-          <button class="primary" id="saveBackground" type="button">Save background</button>
-          <button class="secondary" id="resetBackground" type="button">Use original background</button>
+          <button class="primary" id="saveBackground" type="button">Save my world</button>
+          <button class="secondary" id="resetBackground" type="button">Original wallpaper</button>
+          <button class="secondary" id="resetAppearance" type="button">Restore default transparency</button>
         </div>
         <p class="status" id="backgroundStatus" role="status" aria-live="polite"></p>
         <a class="dashboard-link" href="/">Return to dashboard →</a>

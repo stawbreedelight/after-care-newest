@@ -36,3 +36,16 @@ h1{font-family:Georgia,serif;font-size:clamp(2.3rem,6vw,3.7rem);margin:8px 0;col
 .status{min-height:1.5em;color:#567657;font-size:.9rem}
 .dashboard-link{display:inline-block;margin-top:7px;text-decoration:none;font-weight:700}
 @media(max-width:730px){.customizer{grid-template-columns:1fr}.background-preview{min-height:270px}.preview-column,.controls-column{padding:16px}}
+
+/* Unified wallpaper + panel transparency controls */
+.background-preview { --preview-card-alpha: .97; --preview-accent-alpha: .88; }
+.preview-panels > .preview-card { background: rgba(255,253,247,var(--preview-card-alpha)); min-height: 108px; gap: 7px; }
+.preview-panels .preview-accent { display:block; width:100%; border-radius: 12px; padding: 7px 4px; font-size:.73rem; line-height:1.25; }
+.preview-panels .preview-green { background:rgba(185,201,139,var(--preview-accent-alpha)); }
+.preview-panels .preview-peach { background:rgba(251,228,216,var(--preview-accent-alpha)); }
+.preview-panels .preview-blue { background:rgba(223,232,248,var(--preview-accent-alpha)); }
+.appearance-settings { border-top:1px solid #e8d9cc; margin:22px 0 8px; padding-top:14px; }
+.appearance-settings h3 { color:#864c67; font-family:Georgia,serif; margin:0 0 10px; font-size:1.25rem; }
+.settings {margin:17px 0;} .settings output {font-variant-numeric:tabular-nums;}
+.actions button {flex:1 1 135px;} .actions .primary {flex-grow:2;}
+@media(max-width:450px){.preview-panels{gap:7px}.background-preview{padding:13px}.preview-panels>.preview-card{padding:9px 5px;font-size:.8rem}}

@@ -1,140 +1,131 @@
-/* MID VANILLA BACKGROUND CUSTOMIZER — saves image locally in IndexedDB */
+/* MID VANILLA — ONE background and dashboard appearance editor.
+   Image is stored in IndexedDB; transparency preferences use localStorage.
+   Migrates settings from the original background uploader. */
 (() => {
   'use strict';
-  const DB_NAME = 'MidVanillaBackgrounds';
-  const STORE = 'settings';
-  const IMAGE_KEY = 'dashboardBackground';
+  const DB_NAME = 'MidVanillaBackgrounds', STORE = 'settings', IMAGE_KEY = 'dashboardBackground';
+  const APPEARANCE_KEY = 'midVanillaAppearanceV1';
+  const DEFAULTS = { cards: 97, accents: 88, overlay: 30 };
   const MAX_SIZE = 8 * 1024 * 1024;
   const ALLOWED = new Set(['image/png', 'image/jpeg', 'image/webp']);
-  const el = id => document.getElementById(id);
-  const preview = el('backgroundPreview');
-  const fileInput = el('backgroundFile');
-  const range = el('overlayRange');
-  const rangeValue = el('overlayValue');
-  const status = el('backgroundStatus');
-  let chosenFile = null;
-  let previewURL = null;
-  let savedBlob = null;
-  let savedOverlay = 30;
-  let isReset = false;
-
+  const $ = id => document.getElementById(id);
+  const preview = $('backgroundPreview'), fileInput = $('backgroundFile'), status = $('backgroundStatus');
+  const ranges = { cards: $('cardRange'), accents: $('accentRange'), overlay: $('overlayRange') };
+  const outputs = { cards: $('cardValue'), accents: $('accentValue'), overlay: $('overlayValue') };
+  let savedBlob = null, selectedFile = null, previewURL = null, showOriginal = false;
+  const clamp = (value, fallback) => Number.isFinite(Number(value))
+    ? Math.max(0, Math.min(100, Number(value))) : fallback;
+  function readAppearance() {
+    try {
+      const data = JSON.parse(localStorage.getItem(APPEARANCE_KEY) || 'null');
+      return data && typeof data === 'object' ? data : null;
+    } catch (e) { console.warn('Appearance settings unavailable', e); return null; }
+  }
   function openDB() {
     return new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, 1);
-      req.onupgradeneeded = () => {
-        if (!req.result.objectStoreNames.contains(STORE)) {
-          req.result.createObjectStore(STORE);
-        }
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE);
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
     });
   }
-  async function readSettings() {
+  async function readImage() {
     const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readonly');
-      const req = tx.objectStore(STORE).get(IMAGE_KEY);
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => reject(req.error);
-      tx.oncomplete = () => db.close();
-    });
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readonly');
+        const req = tx.objectStore(STORE).get(IMAGE_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } finally { db.close(); }
   }
-  async function writeSettings(settings) {
+  async function writeImage(record) {
     const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readwrite');
-      tx.objectStore(STORE).put(settings, IMAGE_KEY);
-      tx.oncomplete = () => { db.close(); resolve(); };
-      tx.onerror = () => { db.close(); reject(tx.error); };
-    });
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readwrite');
+        if (record) tx.objectStore(STORE).put(record, IMAGE_KEY);
+        else tx.objectStore(STORE).delete(IMAGE_KEY);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error('Transaction aborted'));
+      });
+    } finally { db.close(); }
   }
-  async function removeSettings() {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readwrite');
-      tx.objectStore(STORE).delete(IMAGE_KEY);
-      tx.oncomplete = () => { db.close(); resolve(); };
-      tx.onerror = () => { db.close(); reject(tx.error); };
-    });
+  function currentSettings() {
+    return Object.fromEntries(Object.entries(ranges).map(([key, input]) =>
+      [key, clamp(input.value, DEFAULTS[key])]
+    ));
   }
-  function showPreview(blob, overlay) {
+  function setSettings(values) {
+    for (const key of Object.keys(ranges)) ranges[key].value = clamp(values?.[key], DEFAULTS[key]);
+    renderPreview();
+  }
+  function renderPreview() {
+    const settings = currentSettings();
+    for (const key of Object.keys(outputs)) outputs[key].textContent = `${settings[key]}%`;
     if (previewURL) URL.revokeObjectURL(previewURL);
-    previewURL = blob ? URL.createObjectURL(blob) : null;
-    const gradient = `linear-gradient(rgba(255,248,235,${overlay/100}),rgba(255,248,235,${overlay/100}))`;
-    preview.style.backgroundImage = `${gradient},url("${previewURL || '/images/vanilla-background.PNG'}")`;
-  }
-  function refreshOverlay() {
-    const overlay = Number(range.value);
-    rangeValue.textContent = `${overlay}%`;
-    showPreview(isReset ? null : (chosenFile || savedBlob), overlay);
+    const image = showOriginal ? null : (selectedFile || savedBlob);
+    previewURL = image ? URL.createObjectURL(image) : null;
+    const tint = settings.overlay / 100;
+    const gradient = `linear-gradient(rgba(255,248,235,${tint}),rgba(255,248,235,${tint}))`;
+    preview.style.backgroundImage = `${gradient}, url("${previewURL || '/images/vanilla-background.PNG'}")`;
+    preview.style.setProperty('--preview-card-alpha', String(settings.cards / 100));
+    preview.style.setProperty('--preview-accent-alpha', String(settings.accents / 100));
   }
   fileInput.addEventListener('change', () => {
     const file = fileInput.files?.[0];
     if (!file) return;
-    if (!ALLOWED.has(file.type)) {
-      status.textContent = 'Please choose a JPG, PNG, or WebP image.';
+    if (!ALLOWED.has(file.type) || file.size > MAX_SIZE) {
+      status.textContent = 'Choose a JPG, PNG, or WebP image smaller than 8 MB.';
       fileInput.value = '';
       return;
     }
-    if (file.size > MAX_SIZE) {
-      status.textContent = 'That image is over 8 MB. Choose a smaller image.';
-      fileInput.value = '';
-      return;
-    }
-    chosenFile = file;
-    isReset = false;
-    status.textContent = 'Preview ready — tap Save background to keep it.';
-    refreshOverlay();
+    selectedFile = file; showOriginal = false;
+    renderPreview();
+    status.textContent = 'Unsaved changes — preview your new world, then save.';
   });
-  range.addEventListener('input', () => {
-    status.textContent = 'Unsaved changes';
-    refreshOverlay();
+  Object.values(ranges).forEach(input => input.addEventListener('input', () => {
+    renderPreview(); status.textContent = 'Unsaved changes';
+  }));
+  $('resetBackground').addEventListener('click', () => {
+    selectedFile = null; fileInput.value = ''; showOriginal = true;
+    renderPreview(); status.textContent = 'Original wallpaper selected. Save to apply it.';
   });
-  el('saveBackground').addEventListener('click', async () => {
+  $('resetAppearance').addEventListener('click', () => {
+    setSettings(DEFAULTS); status.textContent = 'Default transparency selected. Save to apply it.';
+  });
+  $('saveBackground').addEventListener('click', async () => {
+    const button = $('saveBackground'); button.disabled = true;
     try {
-      if (isReset) {
-        await removeSettings();
-        savedBlob = null;
-        chosenFile = null;
-        isReset = false;
-        status.textContent = 'Original background restored on this device.';
-      } else {
-        const blob = chosenFile || savedBlob;
-        if (!blob) {
-          status.textContent = 'Choose an image first, or keep the original background.';
-          return;
-        }
-        await writeSettings({image: blob, overlay: Number(range.value)});
-        savedBlob = blob;
-        chosenFile = null;
-        status.textContent = 'Background saved! Open the dashboard to see it.';
+      const appearance = currentSettings();
+      // Keep the original IndexedDB key/record shape for backward compatibility.
+      if (showOriginal) await writeImage(null);
+      else if (selectedFile || savedBlob) {
+        await writeImage({ image: selectedFile || savedBlob, overlay: appearance.overlay });
       }
+      localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance));
+      if (showOriginal) savedBlob = null;
+      else if (selectedFile) savedBlob = selectedFile;
+      selectedFile = null; showOriginal = false; fileInput.value = '';
+      status.textContent = 'Your world is saved on this device! ♡';
+      renderPreview();
     } catch (error) {
-      console.error('Background save failed:', error);
-      status.textContent = 'Could not save. Check browser storage settings.';
-    }
-  });
-  el('resetBackground').addEventListener('click', () => {
-    chosenFile = null;
-    fileInput.value = '';
-    isReset = true;
-    range.value = 30;
-    refreshOverlay();
-    status.textContent = 'Original background previewed. Tap Save background to confirm.';
+      console.error('Unable to save background settings:', error);
+      status.textContent = 'Could not save everything. Check browser storage settings and retry.';
+    } finally { button.disabled = false; }
   });
   (async () => {
+    let prior = null;
     try {
-      const saved = await readSettings();
-      if (saved?.image instanceof Blob) {
-        savedBlob = saved.image;
-        savedOverlay = Number.isFinite(Number(saved.overlay)) ? Math.max(0, Math.min(80, Number(saved.overlay))) : 30;
-        range.value = savedOverlay;
-      }
-    } catch (error) {
-      console.warn('Saved background unavailable:', error);
-    }
-    refreshOverlay();
+      prior = await readImage();
+      if (prior?.image instanceof Blob) savedBlob = prior.image;
+    } catch (e) { console.warn('Saved wallpaper unavailable', e); }
+    const appearance = readAppearance();
+    setSettings(appearance || { ...DEFAULTS, overlay: prior?.overlay ?? DEFAULTS.overlay });
   })();
   window.addEventListener('pagehide', () => { if (previewURL) URL.revokeObjectURL(previewURL); });
 })();
