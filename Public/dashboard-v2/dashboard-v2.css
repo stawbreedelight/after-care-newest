@@ -101,3 +101,23 @@ html.has-custom-dashboard-background .v2-header { background-image: var(--custom
   .pill-tab, .pill-more > summary { padding: 8px 9px; gap: 4px; }
   .pill-tab svg, .pill-more svg { width: 16px; height: 16px; }
 }
+
+/* Unified background tint: applies to original and uploaded wallpaper.
+   Controls background paint only; text and avatars stay fully opaque. */
+body.dashboard-v2-page {
+  background-image: linear-gradient(rgba(255,248,235,var(--mv-page-tint,.3)),rgba(255,248,235,var(--mv-page-tint,.3))), url('../images/vanilla-background.PNG');
+  background-position:center top;
+  background-size:cover;
+  background-attachment:fixed;
+  background-repeat:no-repeat;
+}
+.v2-header {
+  background-image: linear-gradient(rgba(255,248,235,var(--mv-page-tint,.3)),rgba(255,248,235,var(--mv-page-tint,.3))), url('../images/vanilla-background.PNG');
+  background-position:center 25%;background-size:cover;background-repeat:no-repeat;
+}
+html.has-custom-dashboard-background body.dashboard-v2-page {
+  background-image:linear-gradient(rgba(255,248,235,var(--mv-page-tint,.3)),rgba(255,248,235,var(--mv-page-tint,.3))),var(--custom-dashboard-image);
+}
+html.has-custom-dashboard-background .v2-header {
+  background-image:linear-gradient(rgba(255,248,235,var(--mv-page-tint,.3)),rgba(255,248,235,var(--mv-page-tint,.3))),var(--custom-dashboard-image);
+}
