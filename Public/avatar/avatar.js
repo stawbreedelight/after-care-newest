@@ -1,7 +1,6 @@
-/* MID VANILLA — full-canvas wardrobe. All PNGs use identical canvas alignment. */
-
-/* The file names below are the ones you already use. To add a shirt or pants
-   later, add an actual image and register it with slot: 'shirt' or 'pants'. */
+/* MID VANILLA — Avatar wardrobe v10
+   All character and clothing artwork uses the same transparent canvas.
+   The only saved data is appearance/wardrobe choices in localStorage. */
 const ITEMS = [
   { id: 'elf_ears', name: 'Elf ears', category: 'head', slot: 'ears', z: 90 },
   { id: 'cowboy_hat', name: 'Cowboy hat', category: 'head', slot: 'hat', z: 100 },
@@ -13,15 +12,11 @@ const ITEMS = [
   { id: 'fantasy_boots', name: 'Fantasy boots', category: 'outfit', slot: 'boots', z: 50 },
   { id: 'wand', name: 'Magic wand', category: 'magic', slot: 'hand', z: 110 }
 ];
-// More slots, once images exist:
-// { id: 'my_pants', name: 'Pants', category: 'outfit', slot: 'pants', z: 51 },
-// { id: 'my_shirt', name: 'Shirt', category: 'outfit', slot: 'shirt', z: 60 },
-
+// Add future clothing with slots like 'pants' (z:51) or 'shirt' (z:60).
 const AVATARS = {
   male: { base: 'images/male-base.png', overlay: 'images/male-dark-skin.png' },
   female: { base: 'images/female-base.png', overlay: 'images/female-dark-skin.png' }
 };
-
 const FACE_OPTIONS = {
   hair: [
     { name: 'Short Blonde', file: 'blonde-short-hair.png' },
@@ -34,14 +29,13 @@ const FACE_OPTIONS = {
     { name: 'Blue Eyes', file: 'eyes-blue.png' }
   ],
   lips: [
-    { name: 'Closed Lips', file: 'closed-lips.png' },
+    { name: 'Closed Lips', file: 'Closed-lips.png' },
     { name: 'Small Closed Lips', file: 'closed-small-lips.png' },
     { name: 'Closed Smile', file: 'closed-smile.png' },
     { name: 'Open Smile', file: 'open-smile.png' },
     { name: 'Open Smile With Teeth', file: 'open-teeth.png' }
   ]
 };
-
 const $ = id => document.getElementById(id);
 const stack = $('avatarStack');
 const itemGrid = $('itemGrid');
@@ -50,13 +44,10 @@ const skinOverlay = $('skinOverlay');
 const skinSlider = $('skinSlider');
 const saveMessage = $('saveMessage');
 const STORE_KEY = 'midVanillaAvatarV1';
-
 let equipped = {};
 let currentAvatar = 'male';
 let skinTones = { male: 0, female: 0 };
-let faceSelections = {
-  hair: 'blonde-short-hair.png', eyes: 'eyes-brown.png', lips: 'Closed-lips.png'
-};
+let faceSelections = { hair: 'blonde-short-hair.png', eyes: 'eyes-brown.png', lips: 'Closed-lips.png' };
 let filter = 'all';
 
 function clampTone(value) {
@@ -64,7 +55,6 @@ function clampTone(value) {
   return Number.isFinite(number) ? Math.min(100, Math.max(0, number)) : 0;
 }
 
-/* Migrate old slot names to new independent wing/cape slots. */
 try {
   const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
   if (saved && typeof saved === 'object') {
@@ -76,18 +66,25 @@ try {
         equipped[item.slot] = item.id;
       }
     }
-    if (Object.hasOwn(AVATARS, saved.currentAvatar)) currentAvatar = saved.currentAvatar;
-    for (const type of ['male', 'female']) skinTones[type] = clampTone(saved.skinTones?.[type]);
+    if (Object.prototype.hasOwnProperty.call(AVATARS, saved.currentAvatar)) {
+      currentAvatar = saved.currentAvatar;
+    }
+    for (const type of ['male', 'female']) {
+      skinTones[type] = clampTone(saved.skinTones?.[type]);
+    }
     for (const type of ['hair', 'eyes', 'lips']) {
-      const chosen = saved.faceSelections?.[type];
-      if (FACE_OPTIONS[type].some(option => option.file === chosen)) faceSelections[type] = chosen;
+      let chosen = saved.faceSelections?.[type];
+      // Earlier versions used both lowercase and uppercase for Closed-lips.png.
+      if (type === 'lips' && chosen === 'closed-lips.png') chosen = 'Closed-lips.png';
+      if (FACE_OPTIONS[type].some(option => option.file === chosen)) {
+        faceSelections[type] = chosen;
+      }
     }
   }
 } catch (error) {
-  console.warn('Saved avatar could not be loaded', error);
+  console.warn('Saved avatar could not be loaded:', error);
 }
 
-/* Use the real base image aspect ratio so identical canvases stay aligned. */
 function syncCanvasRatio() {
   if (baseAvatar.naturalWidth && baseAvatar.naturalHeight) {
     stack.style.aspectRatio = `${baseAvatar.naturalWidth} / ${baseAvatar.naturalHeight}`;
@@ -97,8 +94,12 @@ baseAvatar.addEventListener('load', syncCanvasRatio);
 if (baseAvatar.complete) syncCanvasRatio();
 
 function updateAppearance() {
-  baseAvatar.src = AVATARS[currentAvatar].base;
-  skinOverlay.src = AVATARS[currentAvatar].overlay;
+  if (!baseAvatar.src.endsWith('/' + AVATARS[currentAvatar].base)) {
+    baseAvatar.src = AVATARS[currentAvatar].base;
+  }
+  if (!skinOverlay.src.endsWith('/' + AVATARS[currentAvatar].overlay)) {
+    skinOverlay.src = AVATARS[currentAvatar].overlay;
+  }
   skinOverlay.style.opacity = String(skinTones[currentAvatar] / 100);
   skinSlider.value = String(skinTones[currentAvatar]);
   document.querySelectorAll('.avatar-option').forEach(button => {
@@ -121,12 +122,12 @@ function renderEquipped() {
     image.alt = '';
     image.setAttribute('aria-hidden', 'true');
     image.style.zIndex = String(item.z);
+    image.onerror = () => image.remove();
     stack.appendChild(image);
   }
 }
 
-/* Crop thumbnails to actual nontransparent artwork on a canvas.
-   This does NOT alter or resize equipped avatar images. */
+// Crop only thumbnail previews to transparent artwork bounds; never crop equipped layers.
 const thumbnailCache = new Map();
 const thumbnailRequests = new Map();
 function getThumbnail(id, callback) {
@@ -146,7 +147,6 @@ function getThumbnail(id, callback) {
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
       const w = canvas.width, h = canvas.height;
       let left = w, top = h, right = -1, bottom = -1;
-      // Ignore tiny almost-transparent antialiasing pixels.
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           if (data[(y * w + x) * 4 + 3] > 20) {
@@ -159,7 +159,7 @@ function getThumbnail(id, callback) {
       }
       if (right >= left) {
         const imageW = right - left + 1, imageH = bottom - top + 1;
-        const pad = Math.max(imageW, imageH) * 0.1;
+        const pad = Math.max(imageW, imageH) * .1;
         const output = document.createElement('canvas');
         output.width = 320;
         output.height = 240;
@@ -171,16 +171,18 @@ function getThumbnail(id, callback) {
         result = output.toDataURL('image/png');
       }
     } catch (error) {
-      console.warn(`Thumbnail crop unavailable for ${id}`, error);
+      console.warn(`Thumbnail crop unavailable for ${id}:`, error);
     }
     thumbnailCache.set(id, result);
-    thumbnailRequests.get(id).forEach(cb => cb(result));
+    const waiting = thumbnailRequests.get(id) || [];
+    waiting.forEach(cb => cb(result));
     thumbnailRequests.delete(id);
   };
   source.onerror = () => {
     const fallback = `images/${id}.png`;
     thumbnailCache.set(id, fallback);
-    thumbnailRequests.get(id).forEach(cb => cb(fallback));
+    const waiting = thumbnailRequests.get(id) || [];
+    waiting.forEach(cb => cb(fallback));
     thumbnailRequests.delete(id);
   };
   source.src = `images/${id}.png`;
@@ -200,6 +202,7 @@ function renderGrid() {
     const image = document.createElement('img');
     image.src = `images/${item.id}.png`;
     image.alt = '';
+    image.onerror = () => { image.style.visibility = 'hidden'; };
     getThumbnail(item.id, url => { image.src = url; });
     picture.appendChild(image);
     const name = document.createElement('span');
@@ -220,7 +223,9 @@ function renderGrid() {
 function populateFaceSelect(type) {
   const select = $(`${type}Select`);
   select.replaceChildren();
-  for (const option of FACE_OPTIONS[type]) select.add(new Option(option.name, option.file));
+  for (const option of FACE_OPTIONS[type]) {
+    select.add(new Option(option.name, option.file));
+  }
   select.value = faceSelections[type];
   select.addEventListener('change', () => {
     faceSelections[type] = select.value;
@@ -229,12 +234,10 @@ function populateFaceSelect(type) {
   });
 }
 function markUnsaved() { saveMessage.textContent = 'Unsaved changes'; }
-
 for (const type of ['hair', 'eyes', 'lips']) populateFaceSelect(type);
-
 document.querySelectorAll('.avatar-option').forEach(button => {
   button.addEventListener('click', () => {
-    if (!Object.hasOwn(AVATARS, button.dataset.avatar)) return;
+    if (!Object.prototype.hasOwnProperty.call(AVATARS, button.dataset.avatar)) return;
     currentAvatar = button.dataset.avatar;
     updateAppearance();
     markUnsaved();
@@ -264,13 +267,13 @@ $('clearBtn').addEventListener('click', () => {
 });
 $('saveBtn').addEventListener('click', () => {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ equipped, currentAvatar, skinTones, faceSelections }));
+    localStorage.setItem(STORE_KEY,
+      JSON.stringify({ equipped, currentAvatar, skinTones, faceSelections }));
     saveMessage.textContent = 'Avatar and outfit saved on this device! ♡';
   } catch (error) {
     saveMessage.textContent = 'Could not save. Check browser storage settings.';
   }
 });
-
 updateAppearance();
 renderEquipped();
 renderGrid();
