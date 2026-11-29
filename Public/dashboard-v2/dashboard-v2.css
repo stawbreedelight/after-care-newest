@@ -21,3 +21,83 @@ html.has-custom-dashboard-background body.dashboard-v2-page{background-image:var
 @media(max-width:650px){.v2-layout{padding:8px}.v2-main{grid-template-columns:minmax(0,1fr);gap:12px}.relationship-panel,.favourites-panel,.calendar-panel,.scrapbook-panel,.skills-panel,.adventure-panel{grid-column:1;grid-row:auto}.v2-panel{padding:15px}.couple-avatars{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:8px}.dashboard-avatar-link,.avatar-placeholder{width:min(125px,100%)}.relationship-shortcut{font-size:.75rem}.favourite-game{font-size:.8rem}.adventure-worlds{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:380px){.v2-header{min-height:115px;padding:15px 90px 15px 10px}.v2-logo{width:155px}.v2-panel{padding:11px}.couple-avatars{gap:4px;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr)}.dashboard-avatar-link,.avatar-placeholder{width:min(105px,100%)}.avatar-connection{width:28px;height:28px}.relationship-shortcut{font-size:.64rem;padding:8px 3px}.calendar-panel .calendar-weekdays span{font-size:.65rem}.calendar-panel .calendar-days{gap:2px}.calendar-panel .calendar-day{min-height:53px;padding:5px 1px;font-size:.7rem}.calendar-panel .calendar-day-event{font-size:.5rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.xp-progress-fill,.world-card{transition:none}}
+
+
+
+/* ============================================
+   MID VANILLA — PILL NAV + TRANSLUCENT PANELS
+   Designed to extend the existing working CSS.
+============================================ */
+:root {
+  --mv-card-alpha: .97;
+  --mv-accent-alpha: .88;
+  --mv-page-tint: .30;
+}
+/* The wallpaper remains on the body; the tint is a separate noninteractive layer. */
+body.dashboard-v2-page { position: relative; background-image: url('../images/vanilla-background.PNG'); background-size: cover; background-position: center top; background-attachment: fixed; background-repeat: no-repeat; }
+body.dashboard-v2-page::before { content: ''; position: fixed; inset: 0; background: rgba(255,248,235,var(--mv-page-tint)); pointer-events: none; z-index: 0; }
+#dashboardV2, #loadingMessage { position: relative; z-index: 1; }
+.v2-header { min-height: 290px; padding: 32px 165px; background-image: url('../images/vanilla-background.PNG'); background-size: cover; background-position: center 25%; }
+.v2-header::before { content: ''; position: absolute; inset: 0; background: rgba(255,248,235,var(--mv-page-tint)); pointer-events: none; }
+.v2-header > * { z-index: 1; }
+.v2-logo { width: min(390px,100%); }
+.header-logout-button { position: absolute; top: 24px; left: 28px; width: auto; margin: 0; padding: 10px 16px; background: rgba(255,253,247,.94); border-radius: 999px; box-shadow: var(--shadow); }
+.background-customize-button { text-decoration: none; }
+/* Sticky floating pill directly below the banner, not a sidebar. */
+.pill-navigation { position: sticky; z-index: 50; top: 10px; display: flex; align-items: center; justify-content: center; gap: 5px; width: max-content; max-width: calc(100% - 24px); margin: -20px auto 18px; padding: 7px; border: 1px solid var(--border); border-radius: 999px; background: rgba(255,253,247,.94); box-shadow: 0 10px 28px rgba(117,70,143,.16); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.pill-tab, .pill-more > summary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 43px; padding: 10px 15px; border-radius: 999px; color: #564150; text-decoration: none; white-space: nowrap; font-size: .88rem; font-weight: 500; cursor: pointer; list-style: none; }
+.pill-more > summary::-webkit-details-marker { display: none; }
+.pill-tab svg, .pill-more svg { width: 19px; height: 19px; flex-shrink: 0; }
+.pill-tab:hover, .pill-more > summary:hover { background: rgba(233,221,242,var(--mv-accent-alpha)); }
+.pill-tab.active, .pill-tab[aria-current="page"] { background: rgba(185,201,139,var(--mv-accent-alpha)); color: #3e4435; font-weight: 700; }
+.pill-more { position: relative; }
+.pill-dropdown { position: absolute; right: 0; top: calc(100% + 10px); width: 205px; display: grid; gap: 3px; padding: 8px; background: rgba(255,253,247,.98); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); }
+.pill-dropdown a { padding: 10px; text-decoration: none; border-radius: 10px; font-size: .85rem; }
+.pill-dropdown a:hover { background: var(--pistachio-light); }
+.v2-layout { display: block; width: min(94%,1420px); padding: 10px 0 55px; }
+.v2-main { width: 100%; }
+/* Change background colors alone, never opacity on whole cards. */
+.v2-panel, .relationship-panel, .favourites-panel, .scrapbook-panel, .skills-panel, .adventure-panel { background: rgba(255,253,247,var(--mv-card-alpha)); }
+.relationship-panel { background: linear-gradient(180deg,rgba(255,253,247,var(--mv-card-alpha)),rgba(255,245,233,var(--mv-card-alpha))); }
+.favourites-panel { background: linear-gradient(180deg,rgba(255,253,247,var(--mv-card-alpha)),rgba(249,250,240,var(--mv-card-alpha))); }
+.scrapbook-panel { background: linear-gradient(135deg,rgba(255,253,247,var(--mv-card-alpha)),rgba(251,228,216,var(--mv-card-alpha))); }
+.skills-panel { background: linear-gradient(135deg,rgba(255,253,247,var(--mv-card-alpha)),rgba(234,240,219,var(--mv-card-alpha))); }
+.adventure-panel { background: linear-gradient(120deg,rgba(255,242,217,var(--mv-card-alpha)),rgba(251,228,216,var(--mv-card-alpha)) 34%,rgba(223,232,248,var(--mv-card-alpha)) 67%,rgba(234,240,219,var(--mv-card-alpha))); }
+.relationship-ribbon, .quick-action, .manage-shortcuts-button, .date-icon, .filter.active { background-color: rgba(185,201,139,var(--mv-accent-alpha)); }
+.partner-connect-button, .v2-primary-button, .calendar-save-button, .pistachio-world { background-color: rgba(185,201,139,var(--mv-accent-alpha)); }
+.favourite-game, .relationship-shortcut, .calendar-day, .calendar-event-item, .calendar-event-panel { background: rgba(255,248,235,var(--mv-accent-alpha)); }
+.pillow-icon, .peach-world, .header-logout-button { background-color: rgba(251,228,216,var(--mv-accent-alpha)); }
+.cards-icon, .berry-world, .calendar-event-list { background-color: rgba(223,232,248,var(--mv-accent-alpha)); }
+.streak-icon, .calendar-event-item button { background-color: rgba(233,221,242,var(--mv-accent-alpha)); }
+/* Existing wallpaper loader can still set its custom background image. */
+html.has-custom-dashboard-background body.dashboard-v2-page { background-image: var(--custom-dashboard-background); }
+html.has-custom-dashboard-background .v2-header { background-image: var(--custom-dashboard-background); }
+@media (max-width: 900px) {
+  .v2-header { min-height: 235px; padding: 35px 120px; }
+  .v2-logo { width: min(320px,100%); }
+  .pill-navigation { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .pill-navigation::-webkit-scrollbar { display: none; }
+  .pill-tab, .pill-more > summary { min-height: 42px; padding: 9px 12px; font-size: .78rem; }
+  .pill-tab svg, .pill-more svg { width: 17px; height: 17px; }
+  .v2-layout { width: calc(100% - 24px); }
+}
+@media (max-width: 650px) {
+  .v2-header { min-height: 195px; padding: 40px 75px 25px; }
+  .v2-logo { width: min(260px,100%); }
+  .header-logout-button { top: 10px; left: 10px; padding: 7px 10px; font-size: .7rem; }
+  .background-customize-button { top: 10px; right: 10px; padding: 7px 10px; font-size: .7rem; }
+  .pill-navigation { top: 6px; width: calc(100% - 12px); max-width: none; margin: -14px auto 14px; border-radius: 20px; justify-content: flex-start; }
+  .pill-tab span, .pill-more span { font-size: .72rem; }
+  .v2-layout { width: calc(100% - 16px); padding: 5px 0 36px; }
+  .v2-main { grid-template-columns: minmax(0,1fr); }
+  .v2-main > .relationship-panel, .v2-main > .favourites-panel, .v2-main > .calendar-panel, .v2-main > .scrapbook-panel, .v2-main > .skills-panel, .v2-main > .adventure-panel { grid-column: 1; grid-row: auto; }
+}
+/* On smaller screens, keep the 'More' dropdown accessible outside a scrolling clip. */
+@media (max-width: 900px) {
+  .pill-navigation { flex-wrap: wrap; overflow: visible; justify-content: center; border-radius: 24px; }
+  .pill-dropdown { z-index: 60; }
+}
+@media (max-width: 440px) {
+  .pill-tab, .pill-more > summary { padding: 8px 9px; gap: 4px; }
+  .pill-tab svg, .pill-more svg { width: 16px; height: 16px; }
+}
