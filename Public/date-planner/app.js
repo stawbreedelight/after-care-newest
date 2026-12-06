@@ -1541,10 +1541,13 @@ createButton
               [],
 
             revealMode:
-              null,
+  null,
 
-            filters:
-              null
+finalDateId:
+  null,
+
+filters:
+  null
           }
         );
 
