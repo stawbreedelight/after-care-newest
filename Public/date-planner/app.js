@@ -118,6 +118,35 @@ const matchList =
 
 
 /* -----------------------------
+   SCHEDULING ELEMENTS
+----------------------------- */
+
+const finalDateInput =
+  document.getElementById("finalDateInput");
+
+const finalTimeInput =
+  document.getElementById("finalTimeInput");
+
+const saveFinalScheduleButton =
+  document.getElementById("saveFinalScheduleButton");
+
+const finalScheduleMessage =
+  document.getElementById("finalScheduleMessage");
+
+const surpriseDateInput =
+  document.getElementById("surpriseDateInput");
+
+const surpriseTimeInput =
+  document.getElementById("surpriseTimeInput");
+
+const saveSurpriseScheduleButton =
+  document.getElementById("saveSurpriseScheduleButton");
+
+const surpriseScheduleMessage =
+  document.getElementById("surpriseScheduleMessage");
+
+
+/* -----------------------------
    GAME SETTINGS
 ----------------------------- */
 
@@ -146,6 +175,7 @@ let rankingOrder = [];
 ----------------------------- */
 
 async function getSignedInUser() {
+
   if (auth.currentUser) {
     return auth.currentUser;
   }
@@ -162,6 +192,7 @@ async function getSignedInUser() {
 ----------------------------- */
 
 async function loadAllDateIdeas() {
+
   const dateIdeasRef =
     collection(db, "dateIdeas");
 
@@ -196,6 +227,7 @@ async function loadAllDateIdeas() {
 ----------------------------- */
 
 function applyFilters(filters) {
+
   dateIdeas =
     allDateIdeas.filter((idea) => {
 
@@ -226,6 +258,7 @@ function applyFilters(filters) {
 ----------------------------- */
 
 function chooseTwelveDates(datePool) {
+
   const shuffled =
     [...datePool];
 
@@ -234,6 +267,7 @@ function chooseTwelveDates(datePool) {
     i > 0;
     i--
   ) {
+
     const j =
       Math.floor(
         Math.random() * (i + 1)
@@ -263,6 +297,7 @@ function chooseTwelveDates(datePool) {
 function loadSelectedDates(
   selectedDateIds
 ) {
+
   dateIdeas =
     selectedDateIds
       .map((id) =>
@@ -280,11 +315,9 @@ function loadSelectedDates(
 ----------------------------- */
 
 function hideAllScreens() {
+
   intro.style.display =
     "none";
-
-  surpriseResult.style.display =
-  "none";
 
   joinScreen.style.display =
     "none";
@@ -309,6 +342,9 @@ function hideAllScreens() {
 
   finalResult.style.display =
     "none";
+
+  surpriseSchedule.style.display =
+    "none";
 }
 
 
@@ -317,6 +353,7 @@ function hideAllScreens() {
 ----------------------------- */
 
 function generateRoomCode() {
+
   const characters =
     "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -327,6 +364,7 @@ function generateRoomCode() {
     i < 6;
     i++
   ) {
+
     code +=
       characters.charAt(
         Math.floor(
@@ -345,15 +383,18 @@ function generateRoomCode() {
 ----------------------------- */
 
 function showDateIdea() {
+
   const idea =
     dateIdeas[
       currentDateIndex
     ];
 
   if (!idea) {
+
     console.error(
       "No date idea found."
     );
+
     return;
   }
 
@@ -373,6 +414,7 @@ function showDateIdea() {
 ----------------------------- */
 
 function showFilterScreen() {
+
   hideAllScreens();
 
   budgetFilter.value =
@@ -397,6 +439,7 @@ async function openGame(
   roomCode,
   player
 ) {
+
   currentRoomCode =
     roomCode;
 
@@ -409,6 +452,7 @@ async function openGame(
   if (
     allDateIdeas.length === 0
   ) {
+
     await loadAllDateIdeas();
   }
 
@@ -423,6 +467,7 @@ async function openGame(
     await getDoc(roomRef);
 
   if (!roomSnap.exists()) {
+
     alert(
       "This date room no longer exists."
     );
@@ -441,6 +486,7 @@ async function openGame(
     selectedDateIds.length !==
     DATES_PER_ROUND
   ) {
+
     alert(
       "This round hasn't finished choosing its 12 dates yet."
     );
@@ -456,6 +502,7 @@ async function openGame(
     dateIdeas.length !==
     DATES_PER_ROUND
   ) {
+
     alert(
       "We couldn't load all 12 dates for this round."
     );
@@ -494,6 +541,7 @@ async function openGame(
 function getMutualMatches(
   roomData
 ) {
+
   const player1Choices =
     roomData.player1Choices ||
     {};
@@ -504,6 +552,7 @@ function getMutualMatches(
 
   return dateIdeas.filter(
     (idea) => {
+
       return (
         player1Choices[
           idea.id
@@ -525,6 +574,7 @@ function getMutualMatches(
 function startRoomListener(
   roomCode
 ) {
+
   const roomRef =
     doc(
       db,
@@ -541,6 +591,7 @@ function startRoomListener(
       roomRef,
 
       (roomSnap) => {
+
         if (!roomSnap.exists()) {
           return;
         }
@@ -552,6 +603,7 @@ function startRoomListener(
           roomData.rankingFinished1 === true &&
           roomData.rankingFinished2 === true
         ) {
+
           showFinalResult(
             roomData
           );
@@ -563,16 +615,21 @@ function startRoomListener(
           roomData.player1Finished === true &&
           roomData.player2Finished === true
         ) {
+
           const myRankingFinished =
             currentPlayer ===
             "player1"
+
               ? roomData.rankingFinished1
+
               : roomData.rankingFinished2;
 
           if (
             !myRankingFinished &&
-            rankingScreen.style.display === "none"
+            rankingScreen.style.display ===
+              "none"
           ) {
+
             showMatches(
               roomData
             );
@@ -581,6 +638,7 @@ function startRoomListener(
       },
 
       (error) => {
+
         console.error(
           "Room listener error:",
           error
@@ -597,12 +655,14 @@ function startRoomListener(
 async function saveChoice(
   choice
 ) {
+
   const idea =
     dateIdeas[
       currentDateIndex
     ];
 
   if (!idea) {
+
     throw new Error(
       "Could not find the current date idea."
     );
@@ -633,6 +693,7 @@ async function saveChoice(
 ----------------------------- */
 
 function showWaitingScreen() {
+
   hideAllScreens();
 
   waiting.style.display =
@@ -647,6 +708,7 @@ function showWaitingScreen() {
 function showMatches(
   roomData
 ) {
+
   hideAllScreens();
 
   results.style.display =
@@ -663,6 +725,7 @@ function showMatches(
   if (
     mutualMatches.length === 0
   ) {
+
     matchList.innerHTML = `
       <div class="match-card">
 
@@ -682,6 +745,7 @@ function showMatches(
 
   mutualMatches.forEach(
     (idea) => {
+
       const matchCard =
         document.createElement(
           "div"
@@ -718,6 +782,7 @@ function showMatches(
   rankButton.addEventListener(
     "click",
     () => {
+
       startRanking();
     }
   );
@@ -733,6 +798,7 @@ function showMatches(
 ----------------------------- */
 
 function startRanking() {
+
   rankingOrder =
     [...mutualMatches];
 
@@ -753,11 +819,13 @@ function startRanking() {
 ----------------------------- */
 
 function renderRankingList() {
+
   rankingList.innerHTML =
     "";
 
   rankingOrder.forEach(
     (idea, index) => {
+
       const row =
         document.createElement(
           "div"
@@ -826,6 +894,7 @@ function renderRankingList() {
       upButton.addEventListener(
         "click",
         () => {
+
           moveRanking(
             index,
             -1
@@ -836,6 +905,7 @@ function renderRankingList() {
       downButton.addEventListener(
         "click",
         () => {
+
           moveRanking(
             index,
             1
@@ -859,6 +929,7 @@ function moveRanking(
   index,
   direction
 ) {
+
   const newIndex =
     index +
     direction;
@@ -868,6 +939,7 @@ function moveRanking(
     newIndex >=
       rankingOrder.length
   ) {
+
     return;
   }
 
@@ -892,7 +964,9 @@ submitRankingButton
   .addEventListener(
     "click",
     async () => {
+
       try {
+
         submitRankingButton.disabled =
           true;
 
@@ -901,6 +975,7 @@ submitRankingButton
 
         rankingOrder.forEach(
           (idea, index) => {
+
             rankings[
               idea.id
             ] =
@@ -918,13 +993,17 @@ submitRankingButton
         const rankingField =
           currentPlayer ===
           "player1"
+
             ? "player1Rankings"
+
             : "player2Rankings";
 
         const finishedField =
           currentPlayer ===
           "player1"
+
             ? "rankingFinished1"
+
             : "rankingFinished2";
 
         await updateDoc(
@@ -958,6 +1037,7 @@ submitRankingButton
           "none";
 
       } catch (error) {
+
         console.error(
           "Error saving ranking:",
           error
@@ -972,6 +1052,7 @@ submitRankingButton
         );
 
       } finally {
+
         submitRankingButton.disabled =
           false;
       }
@@ -986,14 +1067,15 @@ submitRankingButton
 function showFinalResult(
   roomData
 ) {
+
   hideAllScreens();
 
 
   /*
-    SURPRISE MODE
+    SURPRISE MODE + PLAYER 2
 
-    Player 2 does NOT see the
-    winning date.
+    Player 2 sees no date details.
+    Only scheduling.
   */
 
   if (
@@ -1003,7 +1085,7 @@ function showFinalResult(
       "player2"
   ) {
 
-    surpriseResult.style.display =
+    surpriseSchedule.style.display =
       "block";
 
     return;
@@ -1011,10 +1093,10 @@ function showFinalResult(
 
 
   /*
-    SHARED MODE
+    PLAYER 1 ALWAYS SEES THE DATE.
 
-    Or Player 1 in surprise mode.
-    Show the actual winning date.
+    PLAYER 2 SEES IT ONLY WHEN
+    REVEAL MODE IS SHARED.
   */
 
   finalResult.style.display =
@@ -1052,7 +1134,6 @@ function showFinalResult(
               idea.id
             ];
 
-
           if (
             typeof rank1 !==
               "number" ||
@@ -1062,7 +1143,6 @@ function showFinalResult(
 
             return null;
           }
-
 
           return {
             ...idea,
@@ -1109,7 +1189,7 @@ function showFinalResult(
 
 
   /*
-    One winner
+    ONE WINNER
   */
 
   if (
@@ -1118,7 +1198,6 @@ function showFinalResult(
 
     const winner =
       winners[0];
-
 
     winningDate.innerHTML = `
 
@@ -1140,7 +1219,7 @@ function showFinalResult(
 
 
   /*
-    Tie
+    TIE
   */
 
   winningDate.innerHTML = `
@@ -1164,7 +1243,6 @@ function showFinalResult(
         "match-card"
       );
 
-
       card.innerHTML = `
 
         <h2>
@@ -1176,7 +1254,6 @@ function showFinalResult(
         </p>
       `;
 
-
       winningDate.appendChild(
         card
       );
@@ -1184,11 +1261,13 @@ function showFinalResult(
   );
 }
 
+
 /* -----------------------------
    CHECK IF BOTH FINISHED
 ----------------------------- */
 
 async function checkForMatches() {
+
   const roomRef =
     doc(
       db,
@@ -1204,6 +1283,7 @@ async function checkForMatches() {
   if (
     !roomSnap.exists()
   ) {
+
     return false;
   }
 
@@ -1214,6 +1294,7 @@ async function checkForMatches() {
     roomData.player1Finished === true &&
     roomData.player2Finished === true
   ) {
+
     showMatches(
       roomData
     );
@@ -1230,6 +1311,7 @@ async function checkForMatches() {
 ----------------------------- */
 
 async function finishPlayer() {
+
   const roomRef =
     doc(
       db,
@@ -1240,7 +1322,9 @@ async function finishPlayer() {
   const finishedField =
     currentPlayer ===
     "player1"
+
       ? "player1Finished"
+
       : "player2Finished";
 
   await updateDoc(
@@ -1255,6 +1339,7 @@ async function finishPlayer() {
     await checkForMatches();
 
   if (!bothFinished) {
+
     showWaitingScreen();
   }
 }
@@ -1267,7 +1352,9 @@ async function finishPlayer() {
 async function chooseDate(
   choice
 ) {
+
   try {
+
     yesButton.disabled =
       true;
 
@@ -1284,6 +1371,7 @@ async function chooseDate(
       currentDateIndex >=
       dateIdeas.length
     ) {
+
       await finishPlayer();
 
       return;
@@ -1292,6 +1380,7 @@ async function chooseDate(
     showDateIdea();
 
   } catch (error) {
+
     console.error(
       "Error saving choice:",
       error
@@ -1306,6 +1395,7 @@ async function chooseDate(
     );
 
   } finally {
+
     yesButton.disabled =
       false;
 
@@ -1323,6 +1413,7 @@ showJoinButton
   .addEventListener(
     "click",
     () => {
+
       hideAllScreens();
 
       roomCodeInput.value =
@@ -1344,6 +1435,7 @@ backButton
   .addEventListener(
     "click",
     () => {
+
       hideAllScreens();
 
       intro.style.display =
@@ -1360,7 +1452,9 @@ createButton
   .addEventListener(
     "click",
     async () => {
+
       try {
+
         const user =
           await getSignedInUser();
 
@@ -1368,6 +1462,7 @@ createButton
           allDateIdeas.length ===
           0
         ) {
+
           await loadAllDateIdeas();
         }
 
@@ -1378,6 +1473,7 @@ createButton
         while (
           roomExists
         ) {
+
           roomCode =
             generateRoomCode();
 
@@ -1407,6 +1503,7 @@ createButton
         await setDoc(
           roomRef,
           {
+
             createdAt:
               serverTimestamp(),
 
@@ -1463,6 +1560,7 @@ createButton
           "block";
 
       } catch (error) {
+
         console.error(
           "Error creating room:",
           error
@@ -1488,7 +1586,9 @@ surpriseModeButton
   .addEventListener(
     "click",
     async () => {
+
       try {
+
         const roomRef =
           doc(
             db,
@@ -1507,6 +1607,7 @@ surpriseModeButton
         showFilterScreen();
 
       } catch (error) {
+
         console.error(
           "Error saving reveal mode:",
           error
@@ -1528,7 +1629,9 @@ sharedModeButton
   .addEventListener(
     "click",
     async () => {
+
       try {
+
         const roomRef =
           doc(
             db,
@@ -1547,6 +1650,7 @@ sharedModeButton
         showFilterScreen();
 
       } catch (error) {
+
         console.error(
           "Error saving reveal mode:",
           error
@@ -1573,8 +1677,11 @@ startFilteredGameButton
   .addEventListener(
     "click",
     async () => {
+
       try {
+
         const filters = {
+
           budget:
             budgetFilter.value,
 
@@ -1589,6 +1696,7 @@ startFilteredGameButton
           allDateIdeas.length ===
           0
         ) {
+
           await loadAllDateIdeas();
         }
 
@@ -1600,6 +1708,7 @@ startFilteredGameButton
           dateIdeas.length <
           DATES_PER_ROUND
         ) {
+
           alert(
             `That combination only has ${dateIdeas.length} date ideas right now. Try choosing Any for one of the filters so we can give you a full 12-date round.`
           );
@@ -1642,6 +1751,7 @@ startFilteredGameButton
         );
 
       } catch (error) {
+
         console.error(
           "Error saving filters:",
           error
@@ -1667,12 +1777,14 @@ joinButton
   .addEventListener(
     "click",
     async () => {
+
       const enteredCode =
         roomCodeInput.value
           .trim()
           .toUpperCase();
 
       if (!enteredCode) {
+
         alert(
           "Enter your date code first."
         );
@@ -1681,6 +1793,7 @@ joinButton
       }
 
       try {
+
         const user =
           await getSignedInUser();
 
@@ -1688,6 +1801,7 @@ joinButton
           allDateIdeas.length ===
           0
         ) {
+
           await loadAllDateIdeas();
         }
 
@@ -1706,6 +1820,7 @@ joinButton
         if (
           !roomSnap.exists()
         ) {
+
           alert(
             "That date code doesn't exist."
           );
@@ -1720,6 +1835,7 @@ joinButton
           roomData.player1Uid ===
           user.uid
         ) {
+
           alert(
             "Open this date code in your partner's browser or device."
           );
@@ -1732,6 +1848,7 @@ joinButton
           roomData.player2Uid !==
             user.uid
         ) {
+
           alert(
             "This date room already has two players."
           );
@@ -1745,6 +1862,7 @@ joinButton
           roomData.selectedDateIds.length !==
             DATES_PER_ROUND
         ) {
+
           alert(
             "Your partner is still setting up the date round. Try again in a moment."
           );
@@ -1755,6 +1873,7 @@ joinButton
         if (
           !roomData.player2Uid
         ) {
+
           await updateDoc(
             roomRef,
             {
@@ -1770,8 +1889,152 @@ joinButton
         );
 
       } catch (error) {
+
         console.error(
           "Error joining room:",
+          error
+        );
+
+        alert(
+          "Firebase error:\n" +
+          (error.code ||
+            "unknown") +
+          "\n" +
+          error.message
+        );
+      }
+    }
+  );
+
+
+/* -----------------------------
+   SAVE AVAILABILITY
+----------------------------- */
+
+async function saveAvailability(
+  dateValue,
+  timeValue
+) {
+
+  if (
+    !dateValue ||
+    !timeValue
+  ) {
+
+    alert(
+      "Choose both a date and a time."
+    );
+
+    return false;
+  }
+
+  const roomRef =
+    doc(
+      db,
+      "datePlannerRooms",
+      currentRoomCode
+    );
+
+  const dateField =
+    currentPlayer ===
+      "player1"
+
+      ? "player1Date"
+
+      : "player2Date";
+
+  const timeField =
+    currentPlayer ===
+      "player1"
+
+      ? "player1Time"
+
+      : "player2Time";
+
+  await updateDoc(
+    roomRef,
+    {
+      [dateField]:
+        dateValue,
+
+      [timeField]:
+        timeValue
+    }
+  );
+
+  return true;
+}
+
+
+/* -----------------------------
+   SAVE NORMAL SCHEDULE
+----------------------------- */
+
+saveFinalScheduleButton
+  .addEventListener(
+    "click",
+    async () => {
+
+      try {
+
+        const saved =
+          await saveAvailability(
+            finalDateInput.value,
+            finalTimeInput.value
+          );
+
+        if (saved) {
+
+          finalScheduleMessage.style.display =
+            "block";
+        }
+
+      } catch (error) {
+
+        console.error(
+          "Error saving availability:",
+          error
+        );
+
+        alert(
+          "Firebase error:\n" +
+          (error.code ||
+            "unknown") +
+          "\n" +
+          error.message
+        );
+      }
+    }
+  );
+
+
+/* -----------------------------
+   SAVE SURPRISE SCHEDULE
+----------------------------- */
+
+saveSurpriseScheduleButton
+  .addEventListener(
+    "click",
+    async () => {
+
+      try {
+
+        const saved =
+          await saveAvailability(
+            surpriseDateInput.value,
+            surpriseTimeInput.value
+          );
+
+        if (saved) {
+
+          surpriseScheduleMessage.style.display =
+            "block";
+        }
+
+      } catch (error) {
+
+        console.error(
+          "Error saving availability:",
           error
         );
 
@@ -1795,10 +2058,12 @@ roomCodeInput
   .addEventListener(
     "keydown",
     (event) => {
+
       if (
         event.key ===
         "Enter"
       ) {
+
         joinButton.click();
       }
     }
@@ -1813,6 +2078,7 @@ yesButton
   .addEventListener(
     "click",
     async () => {
+
       await chooseDate(
         true
       );
@@ -1828,6 +2094,7 @@ noButton
   .addEventListener(
     "click",
     async () => {
+
       await chooseDate(
         false
       );
