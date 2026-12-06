@@ -68,8 +68,8 @@ const rankingScreen =
 const finalResult =
   document.getElementById("finalResult");
 
-const surpriseResult =
-  document.getElementById("surpriseResult");
+const surpriseSchedule =
+  document.getElementById("surpriseSchedule");
 
 const rankingList =
   document.getElementById("rankingList");
