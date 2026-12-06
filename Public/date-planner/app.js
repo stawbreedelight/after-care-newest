@@ -1071,38 +1071,6 @@ function showFinalResult(
   hideAllScreens();
 
 
-  /*
-    SURPRISE MODE + PLAYER 2
-
-    Player 2 sees no date details.
-    Only scheduling.
-  */
-
-  if (
-    roomData.revealMode ===
-      "surprise" &&
-    currentPlayer ===
-      "player2"
-  ) {
-
-    surpriseSchedule.style.display =
-      "block";
-
-    return;
-  }
-
-
-  /*
-    PLAYER 1 ALWAYS SEES THE DATE.
-
-    PLAYER 2 SEES IT ONLY WHEN
-    REVEAL MODE IS SHARED.
-  */
-
-  finalResult.style.display =
-    "block";
-
-
   const matches =
     getMutualMatches(
       roomData
@@ -1134,6 +1102,7 @@ function showFinalResult(
               idea.id
             ];
 
+
           if (
             typeof rank1 !==
               "number" ||
@@ -1144,7 +1113,9 @@ function showFinalResult(
             return null;
           }
 
+
           return {
+
             ...idea,
 
             score:
@@ -1159,6 +1130,9 @@ function showFinalResult(
   if (
     scoredDates.length === 0
   ) {
+
+    finalResult.style.display =
+      "block";
 
     winningDate.innerHTML = `
       <p>
@@ -1189,7 +1163,75 @@ function showFinalResult(
 
 
   /*
-    ONE WINNER
+    HAS PLAYER 1 ALREADY
+    BROKEN A TIE?
+  */
+
+  if (
+    roomData.finalDateId
+  ) {
+
+    const finalWinner =
+      scoredDates.find(
+        (idea) =>
+          idea.id ===
+          roomData.finalDateId
+      );
+
+
+    if (finalWinner) {
+
+      /*
+        SURPRISE MODE
+
+        Player 2 still sees
+        NO date details.
+      */
+
+      if (
+        roomData.revealMode ===
+          "surprise" &&
+        currentPlayer ===
+          "player2"
+      ) {
+
+        surpriseSchedule.style.display =
+          "block";
+
+        return;
+      }
+
+
+      /*
+        PLAYER 1 OR SHARED MODE
+      */
+
+      finalResult.style.display =
+        "block";
+
+
+      winningDate.innerHTML = `
+
+        <div class="match-card">
+
+          <h2>
+            ${finalWinner.title}
+          </h2>
+
+          <p>
+            ${finalWinner.description}
+          </p>
+
+        </div>
+      `;
+
+      return;
+    }
+  }
+
+
+  /*
+    ONE CLEAR WINNER
   */
 
   if (
@@ -1198,6 +1240,36 @@ function showFinalResult(
 
     const winner =
       winners[0];
+
+
+    /*
+      SURPRISE MODE
+
+      Player 2 sees only
+      scheduling.
+    */
+
+    if (
+      roomData.revealMode ===
+        "surprise" &&
+      currentPlayer ===
+        "player2"
+    ) {
+
+      surpriseSchedule.style.display =
+        "block";
+
+      return;
+    }
+
+
+    /*
+      PLAYER 1 OR SHARED MODE
+    */
+
+    finalResult.style.display =
+      "block";
+
 
     winningDate.innerHTML = `
 
@@ -1219,14 +1291,85 @@ function showFinalResult(
 
 
   /*
-    TIE
+    THERE IS A TIE
   */
 
+
+  /*
+    SURPRISE MODE + PLAYER 2
+
+    They still don't get any
+    details. They can choose
+    their preferred date/time
+    while Player 1 breaks
+    the tie privately.
+  */
+
+  if (
+    roomData.revealMode ===
+      "surprise" &&
+    currentPlayer ===
+      "player2"
+  ) {
+
+    surpriseSchedule.style.display =
+      "block";
+
+    return;
+  }
+
+
+  /*
+    SHARED MODE + PLAYER 2
+
+    Player 1 chooses the
+    official winner.
+  */
+
+  if (
+    currentPlayer ===
+      "player2"
+  ) {
+
+    finalResult.style.display =
+      "block";
+
+
+    winningDate.innerHTML = `
+
+      <div class="match-card">
+
+        <h2>
+          You have a tie 💕
+        </h2>
+
+        <p>
+          Your person is choosing
+          between your shared
+          favourites.
+        </p>
+
+      </div>
+    `;
+
+    return;
+  }
+
+
+  /*
+    PLAYER 1 BREAKS THE TIE
+  */
+
+  finalResult.style.display =
+    "block";
+
+
   winningDate.innerHTML = `
+
     <p>
       You have a tie!
-      These were your
-      shared favourites:
+      Choose which date
+      you'd like to plan.
     </p>
   `;
 
@@ -1239,9 +1382,11 @@ function showFinalResult(
           "div"
         );
 
+
       card.classList.add(
         "match-card"
       );
+
 
       card.innerHTML = `
 
@@ -1252,7 +1397,73 @@ function showFinalResult(
         <p>
           ${winner.description}
         </p>
+
+        <button
+          class="choose-tie-winner"
+        >
+          Choose This Date
+        </button>
       `;
+
+
+      const chooseButton =
+        card.querySelector(
+          ".choose-tie-winner"
+        );
+
+
+      chooseButton.addEventListener(
+        "click",
+
+        async () => {
+
+          try {
+
+            chooseButton.disabled =
+              true;
+
+
+            const roomRef =
+              doc(
+                db,
+                "datePlannerRooms",
+                currentRoomCode
+              );
+
+
+            await updateDoc(
+              roomRef,
+              {
+
+                finalDateId:
+                  winner.id
+              }
+            );
+
+
+          } catch (error) {
+
+            console.error(
+              "Error choosing tie winner:",
+              error
+            );
+
+
+            alert(
+              "Firebase error:\n" +
+              (error.code ||
+                "unknown") +
+              "\n" +
+              error.message
+            );
+
+
+            chooseButton.disabled =
+              false;
+          }
+        }
+      );
+
 
       winningDate.appendChild(
         card
