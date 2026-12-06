@@ -249,49 +249,117 @@
         </section>
 
 
-        <!-- FINAL RESULT -->
-        <section id="finalResult" style="display: none;">
-
-            <div class="results-icon">
-
-                <img
-                    src="icecream-logo.gif"
-                    alt="Ice cream"
-                    class="icecream-gif"
-                >
-
-            </div>
-
-            <h1>Your Date Is...</h1>
-
-            <div id="winningDate"></div>
-
-        </section>
-<!-- SURPRISE RESULT -->
-<section id="surpriseResult" style="display: none;">
+       <!-- FINAL RESULT -->
+<section id="finalResult" style="display: none;">
 
     <div class="results-icon">
-
         <img
             src="icecream-logo.gif"
             alt="Ice cream"
             class="icecream-gif"
         >
+    </div>
+
+    <h1>Your Date Is...</h1>
+
+    <div id="winningDate"></div>
+
+    <div class="schedule-box">
+
+        <h2>When should we do it?</h2>
+
+        <p>
+            Choose a date and time that works for you.
+        </p>
+
+        <label for="finalDateInput">
+            Date
+        </label>
+
+        <input
+            id="finalDateInput"
+            type="date"
+        >
+
+        <label for="finalTimeInput">
+            Time
+        </label>
+
+        <input
+            id="finalTimeInput"
+            type="time"
+        >
+
+        <button id="saveFinalScheduleButton">
+            Save My Availability
+        </button>
+
+        <p
+            id="finalScheduleMessage"
+            style="display: none;"
+        >
+            Saved 💕
+        </p>
 
     </div>
 
-    <h1>It’s a Surprise 🤫</h1>
+</section>
+
+        <!-- SURPRISE SCHEDULING -->
+<section id="surpriseSchedule" style="display: none;">
+
+    <div class="results-icon">
+        <img
+            src="icecream-logo.gif"
+            alt="Ice cream"
+            class="icecream-gif"
+        >
+    </div>
+
+    <h1>Your Date Is a Surprise 🤫</h1>
 
     <p>
-        Your date has been chosen.
-        Your person is keeping the final plan a secret for now.
+        The details are staying secret.
+        All you need to do is choose when you’re free.
     </p>
 
-    <p>
-        All you need to do is show up 💕
-    </p>
+    <div class="schedule-box">
+
+        <h2>When works for you?</h2>
+
+        <label for="surpriseDateInput">
+            Date
+        </label>
+
+        <input
+            id="surpriseDateInput"
+            type="date"
+        >
+
+        <label for="surpriseTimeInput">
+            Time
+        </label>
+
+        <input
+            id="surpriseTimeInput"
+            type="time"
+        >
+
+        <button id="saveSurpriseScheduleButton">
+            Save My Availability
+        </button>
+
+        <p
+            id="surpriseScheduleMessage"
+            style="display: none;"
+        >
+            Saved 💕 Your person can take it from here.
+        </p>
+
+    </div>
 
 </section>
+        
         
     </main>
 
