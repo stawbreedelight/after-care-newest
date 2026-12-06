@@ -68,6 +68,9 @@ const rankingScreen =
 const finalResult =
   document.getElementById("finalResult");
 
+const surpriseResult =
+  document.getElementById("surpriseResult");
+
 const rankingList =
   document.getElementById("rankingList");
 
@@ -279,6 +282,9 @@ function loadSelectedDates(
 function hideAllScreens() {
   intro.style.display =
     "none";
+
+  surpriseResult.style.display =
+  "none";
 
   joinScreen.style.display =
     "none";
@@ -982,26 +988,60 @@ function showFinalResult(
 ) {
   hideAllScreens();
 
+
+  /*
+    SURPRISE MODE
+
+    Player 2 does NOT see the
+    winning date.
+  */
+
+  if (
+    roomData.revealMode ===
+      "surprise" &&
+    currentPlayer ===
+      "player2"
+  ) {
+
+    surpriseResult.style.display =
+      "block";
+
+    return;
+  }
+
+
+  /*
+    SHARED MODE
+
+    Or Player 1 in surprise mode.
+    Show the actual winning date.
+  */
+
   finalResult.style.display =
     "block";
+
 
   const matches =
     getMutualMatches(
       roomData
     );
 
+
   const player1Rankings =
     roomData.player1Rankings ||
     {};
+
 
   const player2Rankings =
     roomData.player2Rankings ||
     {};
 
+
   const scoredDates =
     matches
       .map(
         (idea) => {
+
           const rank1 =
             player1Rankings[
               idea.id
@@ -1012,17 +1052,21 @@ function showFinalResult(
               idea.id
             ];
 
+
           if (
             typeof rank1 !==
               "number" ||
             typeof rank2 !==
               "number"
           ) {
+
             return null;
           }
 
+
           return {
             ...idea,
+
             score:
               rank1 +
               rank2
@@ -1031,9 +1075,11 @@ function showFinalResult(
       )
       .filter(Boolean);
 
+
   if (
     scoredDates.length === 0
   ) {
+
     winningDate.innerHTML = `
       <p>
         We couldn't calculate
@@ -1044,6 +1090,7 @@ function showFinalResult(
     return;
   }
 
+
   const bestScore =
     Math.min(
       ...scoredDates.map(
@@ -1052,6 +1099,7 @@ function showFinalResult(
       )
     );
 
+
   const winners =
     scoredDates.filter(
       (idea) =>
@@ -1059,13 +1107,21 @@ function showFinalResult(
         bestScore
     );
 
+
+  /*
+    One winner
+  */
+
   if (
     winners.length === 1
   ) {
+
     const winner =
       winners[0];
 
+
     winningDate.innerHTML = `
+
       <div class="match-card">
 
         <h2>
@@ -1082,6 +1138,11 @@ function showFinalResult(
     return;
   }
 
+
+  /*
+    Tie
+  */
+
   winningDate.innerHTML = `
     <p>
       You have a tie!
@@ -1090,8 +1151,10 @@ function showFinalResult(
     </p>
   `;
 
+
   winners.forEach(
     (winner) => {
+
       const card =
         document.createElement(
           "div"
@@ -1101,7 +1164,9 @@ function showFinalResult(
         "match-card"
       );
 
+
       card.innerHTML = `
+
         <h2>
           ${winner.title}
         </h2>
@@ -1111,13 +1176,13 @@ function showFinalResult(
         </p>
       `;
 
+
       winningDate.appendChild(
         card
       );
     }
   );
 }
-
 
 /* -----------------------------
    CHECK IF BOTH FINISHED
