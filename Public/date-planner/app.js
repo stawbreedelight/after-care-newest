@@ -44,6 +44,14 @@ const joinScreen =
 const filterScreen =
   document.getElementById("filterScreen");
 
+const revealModeScreen =
+  document.getElementById("revealModeScreen");
+
+const surpriseModeButton =
+  document.getElementById("surpriseModeButton");
+
+const sharedModeButton =
+  document.getElementById("sharedModeButton");
 const game =
   document.getElementById("game");
 
