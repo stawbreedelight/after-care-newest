@@ -1184,6 +1184,18 @@ button:disabled {
     scale(1.03);
 }
 
+#dateCard,
+#joinScreen,
+#revealModeScreen,
+#waiting,
+.match-card,
+.schedule-box {
+  background: rgba(255, 253, 248, 0.88);
+
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
 
 /* ==========================================
    MOBILE
