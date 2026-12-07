@@ -1,20 +1,23 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700&display=swap');
 
 
 /* ==========================================
    BASE
 ========================================== */
+
 * {
   box-sizing: border-box;
 }
 
-html,
-body {
+html {
   margin: 0;
   min-height: 100%;
+  background: #FFF7EE;
 }
 
 body {
+  margin: 0;
   min-height: 100vh;
 
   font-family: 'Nunito Sans', sans-serif;
@@ -29,8 +32,10 @@ body {
   background: transparent;
 
   position: relative;
-  z-index: 0;
 }
+
+
+/* FIXED FULL-SCREEN BACKGROUND */
 
 body::before {
   content: "";
@@ -38,8 +43,8 @@ body::before {
   position: fixed;
   inset: 0;
 
-  width: 100%;
-  height: 100%;
+  width: 100vw;
+  height: 100vh;
 
   background-image:
     url("/images/date-concierge-background.png");
@@ -48,15 +53,27 @@ body::before {
   background-position: center;
   background-repeat: no-repeat;
 
-  z-index: -1;
+  z-index: 0;
 
   pointer-events: none;
+}
+
+
+/* CONTENT ABOVE BACKGROUND */
+
+main {
+  position: relative;
+  z-index: 1;
+
+  width: 100%;
+  max-width: 520px;
 }
 
 section {
   width: 100%;
   text-align: center;
 }
+
 
 /* ==========================================
    TYPOGRAPHY
@@ -301,6 +318,9 @@ button:disabled {
     rgba(96, 77, 62, 0.10);
 
   backdrop-filter:
+    blur(12px);
+
+  -webkit-backdrop-filter:
     blur(12px);
 }
 
@@ -586,7 +606,7 @@ button:disabled {
       255,
       253,
       248,
-      0.94
+      0.88
     );
 
   border-radius: 32px;
@@ -613,6 +633,12 @@ button:disabled {
     );
 
   text-align: center;
+
+  backdrop-filter:
+    blur(10px);
+
+  -webkit-backdrop-filter:
+    blur(10px);
 }
 
 .date-card-gif {
@@ -699,7 +725,7 @@ button:disabled {
       255,
       253,
       248,
-      0.92
+      0.88
     );
 
   border-radius: 34px;
@@ -719,6 +745,12 @@ button:disabled {
       56,
       0.10
     );
+
+  backdrop-filter:
+    blur(10px);
+
+  -webkit-backdrop-filter:
+    blur(10px);
 }
 
 .waiting-icon {
@@ -793,7 +825,7 @@ button:disabled {
       255,
       253,
       248,
-      0.94
+      0.88
     );
 
   border-radius: 25px;
@@ -820,6 +852,12 @@ button:disabled {
       56,
       0.08
     );
+
+  backdrop-filter:
+    blur(10px);
+
+  -webkit-backdrop-filter:
+    blur(10px);
 }
 
 .match-card h2 {
@@ -882,7 +920,7 @@ button:disabled {
       255,
       253,
       248,
-      0.94
+      0.92
     );
 
   border:
@@ -992,10 +1030,11 @@ button:disabled {
   border-radius: 28px;
 
   background:
-    linear-gradient(
-      145deg,
-      #FFFDF9,
-      #FBF3EA
+    rgba(
+      255,
+      253,
+      248,
+      0.9
     );
 
   box-shadow:
@@ -1029,20 +1068,11 @@ button:disabled {
   border-radius: 28px;
 
   background:
-    linear-gradient(
-      145deg,
-      rgba(
-        242,
-        231,
-        248,
-        0.88
-      ),
-      rgba(
-        255,
-        247,
-        239,
-        0.94
-      )
+    rgba(
+      255,
+      253,
+      248,
+      0.88
     );
 
   border:
@@ -1062,6 +1092,12 @@ button:disabled {
       118,
       0.09
     );
+
+  backdrop-filter:
+    blur(10px);
+
+  -webkit-backdrop-filter:
+    blur(10px);
 }
 
 .schedule-box h2 {
@@ -1196,18 +1232,6 @@ button:disabled {
 .game-link:hover {
   transform:
     scale(1.03);
-}
-
-#dateCard,
-#joinScreen,
-#revealModeScreen,
-#waiting,
-.match-card,
-.schedule-box {
-  background: rgba(255, 253, 248, 0.88);
-
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 
