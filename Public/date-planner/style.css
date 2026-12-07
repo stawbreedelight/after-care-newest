@@ -22,17 +22,9 @@ body {
   color: #5F554D;
 
   background:
-    radial-gradient(
-      circle at top left,
-      rgba(244, 218, 226, 0.55),
-      transparent 34%
-    ),
-    radial-gradient(
-      circle at bottom right,
-      rgba(221, 231, 183, 0.46),
-      transparent 36%
-    ),
-    #FFF8ED;
+    url("/images/date-concierge-background.PNG")
+    center center / cover
+    no-repeat fixed;
 
   display: flex;
   justify-content: center;
