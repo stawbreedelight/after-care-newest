@@ -47,7 +47,7 @@ body::before {
   height: 100vh;
 
   background-image:
-    url("/images/date-concierge-background.png");
+    url("/images/date-concierge-background.PNG");
 
   background-size: cover;
   background-position: center;
