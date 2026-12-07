@@ -1269,7 +1269,13 @@ function showFinalResult(
     ) {
 
       surpriseSchedule.style.display =
-        "block";
+  "block";
+
+renderScheduleState(
+  roomData
+);
+
+return;
 
       return;
     }
