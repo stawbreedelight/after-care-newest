@@ -71,6 +71,16 @@ const finalResult =
 const surpriseSchedule =
   document.getElementById("surpriseSchedule");
 
+const finalScheduleResolution =
+  document.getElementById(
+    "finalScheduleResolution"
+  );
+
+const surpriseScheduleResolution =
+  document.getElementById(
+    "surpriseScheduleResolution"
+  );
+
 const rankingList =
   document.getElementById("rankingList");
 
@@ -168,6 +178,8 @@ let dateIdeas = [];
 
 let mutualMatches = [];
 let rankingOrder = [];
+
+let scheduleFinalizing = false;
 
 
 /* -----------------------------
@@ -2120,6 +2132,591 @@ joinButton
     }
   );
 
+/* -----------------------------
+   FORMAT SCHEDULE
+----------------------------- */
+
+function formatSchedule(
+  dateValue,
+  timeValue
+) {
+
+  if (
+    !dateValue ||
+    !timeValue
+  ) {
+    return "";
+  }
+
+
+  const [
+    year,
+    month,
+    day
+  ] =
+    dateValue
+      .split("-")
+      .map(Number);
+
+
+  const date =
+    new Date(
+      year,
+      month - 1,
+      day
+    );
+
+
+  const formattedDate =
+    date.toLocaleDateString(
+      undefined,
+      {
+        weekday: "long",
+        month: "long",
+        day: "numeric"
+      }
+    );
+
+
+  const [
+    hours,
+    minutes
+  ] =
+    timeValue
+      .split(":")
+      .map(Number);
+
+
+  const time =
+    new Date();
+
+  time.setHours(
+    hours,
+    minutes,
+    0,
+    0
+  );
+
+
+  const formattedTime =
+    time.toLocaleTimeString(
+      undefined,
+      {
+        hour: "numeric",
+        minute: "2-digit"
+      }
+    );
+
+
+  return (
+    `${formattedDate} at ${formattedTime}`
+  );
+}
+
+
+/* -----------------------------
+   SAVE FINAL SCHEDULE
+----------------------------- */
+
+async function saveFinalSchedule(
+  dateValue,
+  timeValue
+) {
+
+  if (
+    scheduleFinalizing
+  ) {
+    return;
+  }
+
+
+  scheduleFinalizing =
+    true;
+
+
+  try {
+
+    const roomRef =
+      doc(
+        db,
+        "datePlannerRooms",
+        currentRoomCode
+      );
+
+
+    await updateDoc(
+      roomRef,
+      {
+
+        finalScheduledDate:
+          dateValue,
+
+        finalScheduledTime:
+          timeValue
+      }
+    );
+
+
+  } catch (error) {
+
+    console.error(
+      "Error saving final schedule:",
+      error
+    );
+
+
+    alert(
+      "Firebase error:\n" +
+      (error.code ||
+        "unknown") +
+      "\n" +
+      error.message
+    );
+
+
+  } finally {
+
+    scheduleFinalizing =
+      false;
+  }
+}
+
+
+/* -----------------------------
+   SHOW SCHEDULE STATUS
+----------------------------- */
+
+function renderScheduleState(
+  roomData
+) {
+
+  const isSecretPartner =
+    roomData.revealMode ===
+      "surprise" &&
+    currentPlayer ===
+      "player2";
+
+
+  const resolutionBox =
+    isSecretPartner
+
+      ? surpriseScheduleResolution
+
+      : finalScheduleResolution;
+
+
+  const dateInput =
+    isSecretPartner
+
+      ? surpriseDateInput
+
+      : finalDateInput;
+
+
+  const timeInput =
+    isSecretPartner
+
+      ? surpriseTimeInput
+
+      : finalTimeInput;
+
+
+  const saveButton =
+    isSecretPartner
+
+      ? saveSurpriseScheduleButton
+
+      : saveFinalScheduleButton;
+
+
+  const savedMessage =
+    isSecretPartner
+
+      ? surpriseScheduleMessage
+
+      : finalScheduleMessage;
+
+
+  if (!resolutionBox) {
+    return;
+  }
+
+
+  resolutionBox.style.display =
+    "none";
+
+  resolutionBox.innerHTML =
+    "";
+
+
+  const myDate =
+    currentPlayer ===
+      "player1"
+
+      ? roomData.player1Date
+
+      : roomData.player2Date;
+
+
+  const myTime =
+    currentPlayer ===
+      "player1"
+
+      ? roomData.player1Time
+
+      : roomData.player2Time;
+
+
+  const otherDate =
+    currentPlayer ===
+      "player1"
+
+      ? roomData.player2Date
+
+      : roomData.player1Date;
+
+
+  const otherTime =
+    currentPlayer ===
+      "player1"
+
+      ? roomData.player2Time
+
+      : roomData.player1Time;
+
+
+  /*
+    Restore saved values
+  */
+
+  if (myDate) {
+    dateInput.value =
+      myDate;
+  }
+
+
+  if (myTime) {
+    timeInput.value =
+      myTime;
+  }
+
+
+  /*
+    FINAL SCHEDULE ALREADY EXISTS
+  */
+
+  if (
+    roomData.finalScheduledDate &&
+    roomData.finalScheduledTime
+  ) {
+
+    dateInput.disabled =
+      true;
+
+    timeInput.disabled =
+      true;
+
+    saveButton.disabled =
+      true;
+
+
+    savedMessage.style.display =
+      "none";
+
+
+    resolutionBox.style.display =
+      "block";
+
+
+    resolutionBox.innerHTML = `
+
+      <div class="schedule-confirmed">
+
+        <h2>
+          Date Locked In 💕
+        </h2>
+
+        <p>
+          ${formatSchedule(
+            roomData.finalScheduledDate,
+            roomData.finalScheduledTime
+          )}
+        </p>
+
+      </div>
+    `;
+
+
+    return;
+  }
+
+
+  dateInput.disabled =
+    false;
+
+  timeInput.disabled =
+    false;
+
+  saveButton.disabled =
+    false;
+
+
+  /*
+    THIS PLAYER HASN'T
+    SAVED YET
+  */
+
+  if (
+    !myDate ||
+    !myTime
+  ) {
+
+    savedMessage.style.display =
+      "none";
+
+    return;
+  }
+
+
+  savedMessage.style.display =
+    "block";
+
+
+  /*
+    WAITING FOR PARTNER
+  */
+
+  if (
+    !otherDate ||
+    !otherTime
+  ) {
+
+    resolutionBox.style.display =
+      "block";
+
+
+    resolutionBox.innerHTML = `
+
+      <div class="schedule-status">
+
+        <h2>
+          Preference Saved 💕
+        </h2>
+
+        <p>
+          Waiting for your person
+          to choose when works
+          for them.
+        </p>
+
+      </div>
+    `;
+
+
+    return;
+  }
+
+
+  /*
+    BOTH CHOSE THE SAME TIME
+  */
+
+  if (
+    myDate ===
+      otherDate &&
+    myTime ===
+      otherTime
+  ) {
+
+    resolutionBox.style.display =
+      "block";
+
+
+    resolutionBox.innerHTML = `
+
+      <div class="schedule-status">
+
+        <h2>
+          You Matched! 💕
+        </h2>
+
+        <p>
+          ${formatSchedule(
+            myDate,
+            myTime
+          )}
+        </p>
+
+      </div>
+    `;
+
+
+    /*
+      Only Player 1 writes the
+      official final schedule.
+    */
+
+    if (
+      currentPlayer ===
+      "player1"
+    ) {
+
+      saveFinalSchedule(
+        myDate,
+        myTime
+      );
+    }
+
+
+    return;
+  }
+
+
+  /*
+    DIFFERENT PREFERENCES
+  */
+
+
+  /*
+    PLAYER 2 WAITS
+  */
+
+  if (
+    currentPlayer ===
+      "player2"
+  ) {
+
+    resolutionBox.style.display =
+      "block";
+
+
+    resolutionBox.innerHTML = `
+
+      <div class="schedule-status">
+
+        <h2>
+          Different Preferences
+        </h2>
+
+        <p>
+          You picked different
+          times. Your person is
+          choosing the final one.
+        </p>
+
+      </div>
+    `;
+
+
+    return;
+  }
+
+
+  /*
+    PLAYER 1 CHOOSES
+  */
+
+  resolutionBox.style.display =
+    "block";
+
+
+  resolutionBox.innerHTML = `
+
+    <div class="schedule-status">
+
+      <h2>
+        Choose the Final Time
+      </h2>
+
+      <p>
+        You picked different
+        times. Choose which one
+        works best.
+      </p>
+
+
+      <div class="schedule-option">
+
+        <span>
+          Your preference
+        </span>
+
+        <strong>
+          ${formatSchedule(
+            myDate,
+            myTime
+          )}
+        </strong>
+
+        <button
+          id="chooseMyScheduleButton"
+        >
+          Choose My Preference
+        </button>
+
+      </div>
+
+
+      <div class="schedule-option">
+
+        <span>
+          Their preference
+        </span>
+
+        <strong>
+          ${formatSchedule(
+            otherDate,
+            otherTime
+          )}
+        </strong>
+
+        <button
+          id="choosePartnerScheduleButton"
+        >
+          Choose Their Preference
+        </button>
+
+      </div>
+
+    </div>
+  `;
+
+
+  const chooseMine =
+    document.getElementById(
+      "chooseMyScheduleButton"
+    );
+
+
+  const chooseTheirs =
+    document.getElementById(
+      "choosePartnerScheduleButton"
+    );
+
+
+  chooseMine.addEventListener(
+    "click",
+    () => {
+
+      saveFinalSchedule(
+        myDate,
+        myTime
+      );
+    }
+  );
+
+
+  chooseTheirs.addEventListener(
+    "click",
+    () => {
+
+      saveFinalSchedule(
+        otherDate,
+        otherTime
+      );
+    }
+  );
+}
 
 /* -----------------------------
    SAVE AVAILABILITY
