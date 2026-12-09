@@ -67,6 +67,15 @@ const rankingScreen =
 
 const finalResult =
   document.getElementById("finalResult");
+const conciergeScreen =
+  document.getElementById(
+    "conciergeScreen"
+  );
+
+const conciergeDateCard =
+  document.getElementById(
+    "conciergeDateCard"
+  );
 
 const surpriseSchedule =
   document.getElementById("surpriseSchedule");
@@ -486,6 +495,9 @@ function showFilterScreen() {
 
   filterScreen.style.display =
     "block";
+
+  conciergeScreen.style.display =
+  "none";
 }
 
 
@@ -1782,7 +1794,74 @@ function renderScheduleState(
   );
 }
 
+/* -----------------------------
+   DATE CONCIERGE
+----------------------------- */
 
+function showConcierge(
+  roomData,
+  winningIdea
+) {
+
+  hideAllScreens();
+
+  conciergeScreen.style.display =
+    "block";
+
+  const dateText =
+    formatSchedule(
+      roomData.finalScheduledDate,
+      roomData.finalScheduledTime
+    );
+
+  conciergeDateCard.innerHTML = `
+
+    <h2>
+      ${winningIdea.title}
+    </h2>
+
+    <p>
+      ${winningIdea.description}
+    </p>
+
+    <div class="concierge-date-time">
+
+      <strong>
+        ${dateText}
+      </strong>
+
+    </div>
+  `;
+}
+
+
+/* -----------------------------
+   FINAL WINNER
+----------------------------- */
+
+function showFinalResult(
+  roomData
+) {
+
+  // all your existing final result code here
+
+  // ...
+
+  /* PLAYER 1 BREAKS TIE */
+
+  finalResult.style.display =
+    "block";
+
+  winningDate.innerHTML = `
+    ...
+  `;
+
+  winners.forEach(
+    (winner) => {
+      ...
+    }
+  );
+}
 /* -----------------------------
    FINAL WINNER
 ----------------------------- */
@@ -1943,6 +2022,19 @@ function showFinalResult(
     const winner =
       winners[0];
 
+    if (
+  roomData.finalScheduledDate &&
+  roomData.finalScheduledTime &&
+  currentPlayer === "player1"
+) {
+
+  showConcierge(
+    roomData,
+    winner
+  );
+
+  return;
+}
     if (
       roomData.revealMode ===
         "surprise" &&
