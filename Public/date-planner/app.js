@@ -23,6 +23,16 @@ import {
    PAGE ELEMENTS
 ----------------------------- */
 
+const conciergeScreen =
+  document.getElementById(
+    "conciergeScreen"
+  );
+
+const conciergeDateCard =
+  document.getElementById(
+    "conciergeDateCard"
+  );
+
 const createButton =
   document.getElementById("createButton");
 
@@ -67,15 +77,6 @@ const rankingScreen =
 
 const finalResult =
   document.getElementById("finalResult");
-const conciergeScreen =
-  document.getElementById(
-    "conciergeScreen"
-  );
-
-const conciergeDateCard =
-  document.getElementById(
-    "conciergeDateCard"
-  );
 
 const surpriseSchedule =
   document.getElementById("surpriseSchedule");
