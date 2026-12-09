@@ -1970,6 +1970,20 @@ function showFinalResult(
     if (finalWinner) {
 
       if (
+  roomData.finalScheduledDate &&
+  roomData.finalScheduledTime &&
+  currentPlayer === "player1"
+) {
+
+  showConcierge(
+    roomData,
+    finalWinner
+  );
+
+  return;
+}
+      
+      if (
         roomData.revealMode ===
           "surprise" &&
         currentPlayer ===
@@ -2022,6 +2036,7 @@ function showFinalResult(
     const winner =
       winners[0];
 
+      
     if (
   roomData.finalScheduledDate &&
   roomData.finalScheduledTime &&
