@@ -1234,6 +1234,72 @@ button:disabled {
     scale(1.03);
 }
 
+/* ==========================================
+   DATE LOCKED CONFIRMATION
+========================================== */
+
+.schedule-confirmed {
+  padding: 28px 22px;
+
+  border-radius: 26px;
+
+  background:
+    rgba(
+      255,
+      253,
+      248,
+      0.72
+    );
+
+  text-align: center;
+}
+
+.schedule-confirmed-heart {
+  margin-bottom: 8px;
+
+  font-size: 2rem;
+}
+
+.schedule-confirmed h2 {
+  margin:
+    0 0 12px;
+
+  font-size: 2rem;
+
+  color: #A77ACB;
+}
+
+.schedule-confirmed-date {
+  margin:
+    0 0 4px;
+
+  font-size: 1.15rem;
+  font-weight: 700;
+
+  color: #5B4D46;
+}
+
+.schedule-confirmed-time {
+  margin:
+    0 0 16px;
+
+  font-family:
+    'Baloo 2',
+    cursive;
+
+  font-size: 1.7rem;
+  font-weight: 700;
+
+  color: #5B4D46;
+}
+
+.schedule-confirmed-note {
+  margin: 0;
+
+  font-size: 0.95rem;
+
+  color: #7A6C63;
+}
 
 /* ==========================================
    MOBILE
