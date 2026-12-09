@@ -1382,48 +1382,175 @@ function renderScheduleState(
 
   /* FINAL SCHEDULE EXISTS */
 
-  if (
-    roomData.finalScheduledDate &&
-    roomData.finalScheduledTime
-  ) {
+ if (
+  roomData.finalScheduledDate &&
+  roomData.finalScheduledTime
+) {
 
-    dateInput.disabled =
-      true;
+  /*
+    Hide the scheduling form
+    once the date is official
+  */
 
-    timeInput.disabled =
-      true;
+  dateInput.style.display =
+    "none";
 
-    saveButton.disabled =
-      true;
+  timeInput.style.display =
+    "none";
 
-    savedMessage.style.display =
-      "none";
+  saveButton.style.display =
+    "none";
 
-    resolutionBox.style.display =
-      "block";
+  savedMessage.style.display =
+    "none";
 
-    resolutionBox.innerHTML = `
 
-      <div class="schedule-confirmed">
+  /*
+    Hide the Date / Time labels
+  */
 
-        <h2>
-          Date Locked In 💕
-        </h2>
+  const scheduleBox =
+    dateInput.closest(
+      ".schedule-box"
+    );
 
-        <p>
-          ${formatSchedule(
-            roomData.finalScheduledDate,
-            roomData.finalScheduledTime
-          )}
-        </p>
+  if (scheduleBox) {
 
-      </div>
-    `;
+    const labels =
+      scheduleBox.querySelectorAll(
+        "label"
+      );
 
-    return;
+    labels.forEach(
+      (label) => {
+
+        label.style.display =
+          "none";
+      }
+    );
+
+
+    /*
+      Hide the original
+      scheduling heading/text
+    */
+
+    const heading =
+      scheduleBox.querySelector(
+        "h2"
+      );
+
+    const introText =
+      scheduleBox.querySelector(
+        ":scope > p"
+      );
+
+    if (heading) {
+      heading.style.display =
+        "none";
+    }
+
+    if (introText) {
+      introText.style.display =
+        "none";
+    }
   }
 
 
+  resolutionBox.style.display =
+    "block";
+
+
+  const [
+    year,
+    month,
+    day
+  ] =
+    roomData.finalScheduledDate
+      .split("-")
+      .map(Number);
+
+
+  const finalDate =
+    new Date(
+      year,
+      month - 1,
+      day
+    );
+
+
+  const formattedDay =
+    finalDate.toLocaleDateString(
+      undefined,
+      {
+        weekday: "long",
+        month: "long",
+        day: "numeric"
+      }
+    );
+
+
+  const [
+    hours,
+    minutes
+  ] =
+    roomData.finalScheduledTime
+      .split(":")
+      .map(Number);
+
+
+  const finalTime =
+    new Date();
+
+  finalTime.setHours(
+    hours,
+    minutes,
+    0,
+    0
+  );
+
+
+  const formattedTime =
+    finalTime.toLocaleTimeString(
+      undefined,
+      {
+        hour: "numeric",
+        minute: "2-digit"
+      }
+    );
+
+
+  resolutionBox.innerHTML = `
+
+    <div class="schedule-confirmed">
+
+      <div class="schedule-confirmed-heart">
+        💕
+      </div>
+
+      <h2>
+        Date Locked In
+      </h2>
+
+      <p class="schedule-confirmed-date">
+        ${formattedDay}
+      </p>
+
+      <p class="schedule-confirmed-time">
+        ${formattedTime}
+      </p>
+
+      <p class="schedule-confirmed-note">
+        Your date is officially
+        on the books.
+      </p>
+
+    </div>
+  `;
+
+
+  return;
+}
   dateInput.disabled =
     false;
 
