@@ -413,6 +413,9 @@ function hideAllScreens() {
 
   surpriseSchedule.style.display =
     "none";
+
+  conciergeScreen.style.display =
+  "none";
 }
 
 
