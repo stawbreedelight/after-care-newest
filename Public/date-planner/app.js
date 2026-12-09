@@ -1838,34 +1838,6 @@ function showConcierge(
   `;
 }
 
-
-/* -----------------------------
-   FINAL WINNER
------------------------------ */
-
-function showFinalResult(
-  roomData
-) {
-
-  // all your existing final result code here
-
-  // ...
-
-  /* PLAYER 1 BREAKS TIE */
-
-  finalResult.style.display =
-    "block";
-
-  winningDate.innerHTML = `
-    ...
-  `;
-
-  winners.forEach(
-    (winner) => {
-      ...
-    }
-  );
-}
 /* -----------------------------
    FINAL WINNER
 ----------------------------- */
