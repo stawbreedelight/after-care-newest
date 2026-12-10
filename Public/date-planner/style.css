@@ -1302,6 +1302,70 @@ button:disabled {
 }
 
 /* ==========================================
+   CONCIERGE CALENDAR
+========================================== */
+
+.concierge-calendar {
+  margin:
+    22px 0 30px;
+
+  text-align: center;
+}
+
+#addToCalendarButton {
+  width: 100%;
+
+  margin: 0;
+
+  padding:
+    17px 24px;
+
+  color:
+    #FFFDF9;
+
+  background:
+    linear-gradient(
+      135deg,
+      #C7A4E6,
+      #A77ACB
+    );
+
+  box-shadow:
+    0 12px 26px
+    rgba(
+      153,
+      111,
+      190,
+      0.22
+    );
+}
+
+#calendarSaveMessage {
+  margin:
+    18px 0 0;
+
+  padding:
+    15px 18px;
+
+  border-radius:
+    18px;
+
+  background:
+    rgba(
+      230,
+      239,
+      193,
+      0.72
+    );
+
+  font-weight:
+    700;
+
+  color:
+    #665A52;
+}
+
+/* ==========================================
    MOBILE
 ========================================== */
 
