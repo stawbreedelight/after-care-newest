@@ -33,6 +33,16 @@ const conciergeDateCard =
     "conciergeDateCard"
   );
 
+const addToCalendarButton =
+  document.getElementById(
+    "addToCalendarButton"
+  );
+
+const calendarSaveMessage =
+  document.getElementById(
+    "calendarSaveMessage"
+  );
+
 const createButton =
   document.getElementById("createButton");
 
@@ -202,6 +212,12 @@ let mutualMatches = [];
 let rankingOrder = [];
 
 let scheduleFinalizing = false;
+
+let currentConciergeRoomData =
+  null;
+
+let currentConciergeWinningIdea =
+  null;
 
 
 /* -----------------------------
@@ -1812,11 +1828,20 @@ function showConcierge(
   conciergeScreen.style.display =
     "block";
 
+
+  currentConciergeRoomData =
+    roomData;
+
+  currentConciergeWinningIdea =
+    winningIdea;
+
+
   const dateText =
     formatSchedule(
       roomData.finalScheduledDate,
       roomData.finalScheduledTime
     );
+
 
   conciergeDateCard.innerHTML = `
 
@@ -1836,7 +1861,200 @@ function showConcierge(
 
     </div>
   `;
+
+
+  addToCalendarButton.disabled =
+    false;
+
+  addToCalendarButton.style.display =
+    "block";
+
+  calendarSaveMessage.style.display =
+    "none";
 }
+
+/* -----------------------------
+   SAVE DATE TO CALENDAR
+----------------------------- */
+
+async function saveDateToCalendar() {
+
+  if (
+    !currentConciergeRoomData ||
+    !currentConciergeWinningIdea
+  ) {
+
+    alert(
+      "We couldn't find the date information."
+    );
+
+    return;
+  }
+
+
+  const roomData =
+    currentConciergeRoomData;
+
+  const winningIdea =
+    currentConciergeWinningIdea;
+
+
+  if (
+    !roomData.finalScheduledDate ||
+    !roomData.finalScheduledTime
+  ) {
+
+    alert(
+      "The date needs to be scheduled first."
+    );
+
+    return;
+  }
+
+
+  try {
+
+    addToCalendarButton.disabled =
+      true;
+
+
+    /*
+      Use the room code as the
+      calendar event ID.
+
+      This prevents duplicate
+      calendar events.
+    */
+
+    const calendarEventRef =
+      doc(
+        db,
+        "calendarEvents",
+        currentRoomCode
+      );
+
+
+    const existingEvent =
+      await getDoc(
+        calendarEventRef
+      );
+
+
+    const participantUids =
+      [
+        roomData.player1Uid,
+        roomData.player2Uid
+      ].filter(Boolean);
+
+
+    const calendarData = {
+
+      roomCode:
+        currentRoomCode,
+
+      source:
+        "date-concierge",
+
+      status:
+        "scheduled",
+
+      dateIdeaId:
+        winningIdea.id,
+
+      title:
+        winningIdea.title,
+
+      description:
+        winningIdea.description,
+
+      date:
+        roomData.finalScheduledDate,
+
+      time:
+        roomData.finalScheduledTime,
+
+      revealMode:
+        roomData.revealMode,
+
+      player1Uid:
+        roomData.player1Uid,
+
+      player2Uid:
+        roomData.player2Uid,
+
+      participantUids:
+        participantUids,
+
+      updatedAt:
+        serverTimestamp()
+    };
+
+
+    /*
+      Only create createdAt
+      the first time.
+    */
+
+    if (
+      !existingEvent.exists()
+    ) {
+
+      calendarData.createdAt =
+        serverTimestamp();
+    }
+
+
+    await setDoc(
+      calendarEventRef,
+      calendarData,
+      {
+        merge: true
+      }
+    );
+
+
+    addToCalendarButton.style.display =
+      "none";
+
+    calendarSaveMessage.style.display =
+      "block";
+
+
+  } catch (error) {
+
+    console.error(
+      "Error saving calendar event:",
+      error
+    );
+
+
+    alert(
+      "Calendar error:\n" +
+      (error.code ||
+        "unknown") +
+      "\n" +
+      error.message
+    );
+
+
+    addToCalendarButton.disabled =
+      false;
+  }
+}
+
+
+/* -----------------------------
+   ADD TO CALENDAR BUTTON
+----------------------------- */
+
+addToCalendarButton
+  .addEventListener(
+    "click",
+    async () => {
+
+      await saveDateToCalendar();
+    }
+  );
 
 /* -----------------------------
    FINAL WINNER
