@@ -2047,15 +2047,17 @@ async function saveDateToCalendar() {
    ADD TO CALENDAR BUTTON
 ----------------------------- */
 
-addToCalendarButton
-  .addEventListener(
-    "click",
-    async () => {
+if (addToCalendarButton) {
 
-      await saveDateToCalendar();
-    }
-  );
+  addToCalendarButton
+    .addEventListener(
+      "click",
+      async () => {
 
+        await saveDateToCalendar();
+      }
+    );
+}
 /* -----------------------------
    FINAL WINNER
 ----------------------------- */
