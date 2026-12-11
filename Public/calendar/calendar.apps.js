@@ -4,10 +4,17 @@
    LOCAL TEST VERSION
 ============================== */
 
-import { auth } from "../date-planner/firebase-config.js";
+import {
+    db,
+    auth
+} from "../date-planner/firebase-config.js";
 
 import {
     onAuthStateChanged
+     collection,
+    getDocs,
+    query,
+    where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 /* PAGE ELEMENTS */
@@ -111,22 +118,142 @@ function loadEvents() {
             "Unable to load saved events.";
     }
 }
+/* ==============================
+   DATE CONCIERGE EVENTS
+============================== */
 
-function saveEvents() {
+async function loadConciergeEvents(
+    userUid
+) {
+
     try {
-        localStorage.setItem(
-            storageKey,
-            JSON.stringify(events)
+
+        const calendarEventsRef =
+            collection(
+                db,
+                "calendarEvents"
+            );
+
+        const calendarQuery =
+            query(
+                calendarEventsRef,
+                where(
+                    "participantUids",
+                    "array-contains",
+                    userUid
+                )
+            );
+
+        const snapshot =
+            await getDocs(
+                calendarQuery
+            );
+
+
+        const conciergeEvents =
+            snapshot.docs.map(
+                docSnap => {
+
+                    const data =
+                        docSnap.data();
+
+                    return {
+
+                        id:
+                            `concierge-${docSnap.id}`,
+
+                        firestoreId:
+                            docSnap.id,
+
+                        date:
+                            data.date,
+
+                        title:
+                            data.title ||
+                            "Date Night",
+
+                        time:
+                            data.time ||
+                            "",
+
+                        notes:
+                            data.description ||
+                            "Planned with Date Concierge",
+
+                        colour:
+                            "purple",
+
+                        source:
+                            "date-concierge"
+                    };
+                }
+            );
+
+
+        /*
+          Remove any previously
+          loaded Concierge events
+          before adding fresh ones.
+        */
+
+        events =
+            events.filter(
+                event =>
+                    event.source !==
+                    "date-concierge"
+            );
+
+
+        events.push(
+            ...conciergeEvents
         );
-        return true;
+
+
     } catch (error) {
-        console.error("Calendar save failed:", error);
+
+        console.error(
+            "Unable to load Date Concierge events:",
+            error
+        );
+
         calendarStatus.textContent =
-            "Unable to save. Check browser storage.";
-        return false;
+            "Some shared dates could not be loaded.";
     }
 }
 
+/* LOCAL EVENT SAVE */
+
+function saveEvents() {
+    try {
+
+        const localEvents =
+            events.filter(
+                event =>
+                    event.source !==
+                    "date-concierge"
+            );
+
+        localStorage.setItem(
+            storageKey,
+            JSON.stringify(localEvents)
+        );
+
+        return true;
+
+    } catch (error) {
+
+        console.error(
+            "Calendar save failed:",
+            error
+        );
+
+        calendarStatus.textContent =
+            "Unable to save. Check browser storage.";
+
+        return false;
+    }
+}
+        
 /* RENDER CALENDAR */
 
 function renderCalendar() {
@@ -319,8 +446,35 @@ function renderSelectedDay() {
             renderCalendar();
         });
 
-        actions.append(editButton, deleteButton);
-        item.append(details, actions);
+        if (
+    event.source ===
+    "date-concierge"
+) {
+
+    const badge =
+        document.createElement(
+            "p"
+        );
+
+    badge.textContent =
+        "Date Concierge ♡";
+
+    actions.appendChild(
+        badge
+    );
+
+} else {
+
+    actions.append(
+        editButton,
+        deleteButton
+    );
+}
+
+item.append(
+    details,
+    actions
+);
 
         selectedDateEvents.appendChild(item);
     });
@@ -446,29 +600,78 @@ document.getElementById("nextMonth")
         renderCalendar();
     });
 
-/* USE EXISTING FIREBASE LOGIN */
+/* ==============================
+   USE EXISTING FIREBASE LOGIN
+============================== */
 
-onAuthStateChanged(auth, user => {
-    if (!user || user.isAnonymous) {
+onAuthStateChanged(
+    auth,
+
+    async user => {
+
+        if (!user) {
+
+            ready = false;
+
+            events = [];
+
+            storageKey = null;
+
+            calendarDays.replaceChildren();
+
+            selectedDateEvents
+                .replaceChildren();
+
+            eventPanel.hidden =
+                true;
+
+            return;
+        }
+
+
+        /*
+          Each Firebase user gets
+          their own local calendar.
+        */
+
+        storageKey =
+            `midVanillaCalendar_${user.uid}`;
+
+
+        ready = true;
+
+
+        /*
+          First load events saved
+          locally on this device.
+        */
+
+        loadEvents();
+
+
+        /*
+          Then add shared events
+          created by Date Concierge.
+        */
+
+        await loadConciergeEvents(
+            user.uid
+        );
+
+
+        renderCalendar();
+    },
+
+    error => {
+
+        console.error(
+            "Calendar auth error:",
+            error
+        );
+
         ready = false;
-        events = [];
-        storageKey = null;
-        calendarDays.replaceChildren();
-        selectedDateEvents.replaceChildren();
-        eventPanel.hidden = true;
-        return;
+
+        calendarStatus.textContent =
+            "Unable to verify calendar access.";
     }
-
-    // Browser-local test storage, separated by user UID.
-    storageKey = `midVanillaCalendar_${user.uid}`;
-
-    ready = true;
-    loadEvents();
-    renderCalendar();
-
-}, error => {
-    console.error("Calendar auth error:", error);
-    ready = false;
-    calendarStatus.textContent =
-        "Unable to verify calendar access.";
-});
+);
