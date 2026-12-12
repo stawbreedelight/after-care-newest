@@ -115,3 +115,44 @@ html.has-custom-dashboard-background .v2-header{background-image:var(--custom-da
 @media(max-width:650px){.v2-header{min-height:195px;padding:40px 75px 25px}.v2-logo{width:min(260px,100%)}.header-logout-button{top:10px;left:10px;padding:7px 10px;min-height:33px;font-size:.7rem}.background-customize-button{top:10px;right:10px;padding:7px 10px;min-height:33px;font-size:.7rem}.pill-navigation{top:6px;width:calc(100% - 12px);max-width:none;margin:-14px auto 14px;gap:2px;padding:5px}.pill-tab,.pill-more>summary{padding:8px 9px;gap:4px}.pill-tab svg,.pill-more svg{width:16px;height:16px}.v2-layout{width:calc(100% - 16px);padding:5px 0 36px}.v2-main{grid-template-columns:minmax(0,1fr)}.v2-main>.v2-panel{grid-column:1;grid-row:auto}.v2-panel{padding:15px}.couple-avatars{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:8px}.dashboard-avatar-link,.avatar-placeholder{width:min(125px,100%)}.relationship-shortcut{font-size:.75rem}.favourite-game{font-size:.8rem}.adventure-worlds{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.pill-tab,.pill-more>summary{font-size:.69rem;padding:7px}.pill-tab span,.pill-more span{font-size:.69rem}.v2-header{padding-left:60px;padding-right:60px}.v2-logo{max-width:200px}.partner-status-card{flex-wrap:wrap}.partner-card-action{max-width:none;margin-left:45px}.calendar-panel .calendar-weekdays span{font-size:.65rem}.calendar-panel .calendar-days{gap:2px}.calendar-panel .calendar-day{min-height:53px;padding:5px 1px;font-size:.7rem}.calendar-panel .calendar-day-event{font-size:.5rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.xp-progress-fill,.world-card{transition:none}}
+
+/* =====================================================
+   MID VANILLA — CENTER LOGO INDEPENDENTLY OF HEADER LINKS
+   Does not change the navigation, dashboard, or calendar.
+===================================================== */
+.v2-header {
+  position: relative;
+}
+.v2-header .v2-logo-link {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: min(390px, 58vw);
+  max-width: calc(100% - 180px);
+  display: flex;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  margin: 0;
+}
+.v2-header .v2-logo {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+.v2-header .dashboard-greeting {
+  position: absolute;
+  bottom: 25px;
+  left: 50%;
+  width: calc(100% - 28px);
+  transform: translateX(-50%);
+  margin: 0;
+  text-align: center;
+}
+@media (max-width: 650px) {
+  .v2-header .v2-logo-link {
+    width: min(260px, 60vw);
+    max-width: calc(100% - 130px);
+  }
+  .v2-header .dashboard-greeting { bottom: 17px; }
+}
