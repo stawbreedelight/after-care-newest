@@ -1,199 +1,69 @@
+/* MID VANILLA — merged Dashboard (original root page + V2 design). */
+import { auth } from './date-planner/firebase-config.js';
+import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+const $ = id => document.getElementById(id);
+const dashboard = $('dashboard');
+const loadingMessage = $('loadingMessage');
+const dashboardMessage = $('dashboardMessage');
+const logoutButton = $('logoutButton');
 
-/* ==============================
-   MID VANILLA DASHBOARD
-============================== */
-
-import { auth } from "./date-planner/firebase-config.js";
-
-import {
-    onAuthStateChanged,
-    signOut
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
-/* PAGE ELEMENTS */
-
-const dashboard =
-    document.getElementById("dashboard");
-
-const loadingMessage =
-    document.getElementById("loadingMessage");
-
-const userGreeting =
-    document.getElementById("userGreeting");
-
-const logoutButton =
-    document.getElementById("logoutButton");
-
-const dashboardMessage =
-    document.getElementById("dashboardMessage");
-
-/* PARTNER CARD ELEMENTS */
-
-const partnerCardIcon =
-    document.getElementById("partnerCardIcon");
-
-const partnerCardTitle =
-    document.getElementById("partnerCardTitle");
-
-const partnerCardDescription =
-    document.getElementById("partnerCardDescription");
-
-const partnerCardAction =
-    document.getElementById("partnerCardAction");
-
-
-/* UPDATE CONNECTED PARTNER CARD */
-
-async function updatePartnerCard(user) {
-
-    try {
-        const token = await user.getIdToken();
-
-        const response = await fetch(
-            "https://auth.midvanilla.com/partner/status",
-            {
-                method: "GET",
-                headers: {
-                    "Authorization": "Bearer " + token
-                }
-            }
-        );
-
-        if (!response.ok) {
-            throw new Error("Partner status unavailable");
-        }
-
-        const data = await response.json();
-
-        
-if (data.connected) {
-
-    // Display the Lucide heart-handshake icon
-
-    partnerCardIcon.innerHTML = `
-        <i data-lucide="heart-handshake"></i>
-    `;
-
-    // Turn the icon placeholder into an SVG
-
-    if (window.lucide) {
-        window.lucide.createIcons({
-            nodes: [
-                partnerCardIcon.querySelector(
-                    "[data-lucide]"
-                )
-            ]
-        });
-    }
-
-    partnerCardTitle.textContent =
-        "Connected ♡";
-
-    partnerCardDescription.textContent =
-        data.partnerUsername
-            ? "You & " + data.partnerUsername + " ♡"
-            : "Your worlds are connected ♡";
-
-    partnerCardAction.textContent =
-        "Our Connection ♡";
-
-        } else {
-
-            partnerCardIcon.textContent = "♡";
-
-            partnerCardTitle.textContent =
-                "Connect Partner";
-
-            partnerCardDescription.textContent =
-                "Link your accounts and start sharing.";
-
-            partnerCardAction.textContent =
-                "Connect Your Worlds →";
-        }
-
-    } catch (error) {
-        console.error(
-            "Unable to load partner status:",
-            error.name
-        );
-
-        // Leave the existing card unchanged
-        // if connection status is unavailable.
-    }
+const demoRelationship = {level:1,levelName:'The New Adventurers',xp:0,xpNeeded:100,games:0,dates:0,badges:0};
+const demoSkills = {time:{level:1,progress:0},connection:{level:1,progress:0},communication:{level:1,progress:0},intimacy:{level:1,progress:0},support:{level:1,progress:0},trust:{level:1,progress:0},playfulness:{level:1,progress:0}};
+function setText(id, value){const el=$(id);if(el)el.textContent=String(value);}
+function initializeIcons(){if(window.lucide)window.lucide.createIcons();else window.addEventListener('load',()=>window.lucide?.createIcons(),{once:true});}
+function displayUsername(user){let savedUID='',savedUsername='';try{savedUID=sessionStorage.getItem('midVanillaUID');savedUsername=sessionStorage.getItem('midVanillaUsername');}catch(error){console.warn('Username session unavailable',error);}
+  const name=savedUID===user.uid && savedUsername ? savedUsername : null;
+  setText('userGreeting',name?`Welcome back, ${name} ♡`:'Welcome back ♡');
+  setText('playerOneName',name||'You');
 }
-
-
-/* CHECK LOGIN STATUS */
-
-onAuthStateChanged(auth, (user) => {
-
-    if (!user || user.isAnonymous) {
-        window.location.replace("login.html");
-        return;
-    }
-
-    // Username is only used for the greeting.
-    // Firebase authentication determines access.
-
-    const savedUID =
-        sessionStorage.getItem("midVanillaUID");
-
-    const savedUsername =
-        sessionStorage.getItem("midVanillaUsername");
-
-    if (savedUID === user.uid && savedUsername) {
-        userGreeting.textContent =
-            "Welcome back, " + savedUsername + " ♡";
-    } else {
-        userGreeting.textContent =
-            "Welcome back ♡";
-    }
-
-    dashboard.hidden = false;
-    loadingMessage.hidden = true;
-   
-/* CHECK PARTNER CONNECTION */
-
-updatePartnerCard(user);
-
-
-}, (error) => {
-
-    console.error(
-        "Dashboard authentication check failed:",
-        error.code || error.name
-    );
-
-    loadingMessage.textContent =
-        "Unable to verify your login. Please refresh.";
-
-});
-
-/* LOG OUT */
-
-logoutButton.addEventListener("click", async () => {
-
-    logoutButton.disabled = true;
-    dashboardMessage.textContent = "Logging out...";
-
-    try {
-        await signOut(auth);
-
-        sessionStorage.removeItem("midVanillaUID");
-        sessionStorage.removeItem("midVanillaUsername");
-
-        window.location.replace("login.html");
-
-    } catch (error) {
-
-        console.error(
-            "Logout failed:",
-            error.code || error.name
-        );
-
-        dashboardMessage.textContent =
-            "Unable to log out. Please try again.";
-
-        logoutButton.disabled = false;
-    }
-});
+function showPartnerStatus(data){
+  const connected=Boolean(data?.connected);
+  const partnerName=connected && typeof data.partnerUsername==='string' ? data.partnerUsername.trim() : '';
+  setText('playerTwoName',connected ? partnerName || 'Partner' : 'Not Connected');
+  setText('partnerCardTitle',connected?'Connected ♡':'Connect Partner');
+  setText('partnerCardDescription',connected ? (partnerName?`You & ${partnerName} ♡`:'Your worlds are connected ♡') : 'Link your accounts and start sharing.');
+  setText('partnerCardAction',connected?'Our Connection ♡':'Connect Your Worlds →');
+  const card=$('partnerDashboardCard');
+  if(card)card.classList.toggle('connected',connected);
+  const icon=$('partnerCardIcon');
+  if(icon){icon.textContent='';const i=document.createElement('i');i.setAttribute('data-lucide',connected?'heart-handshake':'link');icon.appendChild(i);window.lucide?.createIcons({nodes:[i]});}
+}
+async function updatePartnerCard(user){
+  try{
+    const token=await user.getIdToken();
+    const response=await fetch('https://auth.midvanilla.com/partner/status',{method:'GET',headers:{Authorization:`Bearer ${token}`}});
+    if(!response.ok)throw new Error(`Partner status unavailable (${response.status})`);
+    showPartnerStatus(await response.json());
+  }catch(error){console.error('Partner connection status failed:',error);setText('playerTwoName','Partner Unavailable');setText('partnerCardDescription','Connection status temporarily unavailable.');}
+}
+function displayRelationshipProgress(){const d=demoRelationship;setText('relationshipLevel',d.level);setText('relationshipLevelName',d.levelName);const value=d.xpNeeded>0?Math.max(0,Math.min(100,d.xp/d.xpNeeded*100)):0;const fill=$('xpProgressFill');if(fill)fill.style.width=value+'%';setText('xpProgressText',`${d.xp} / ${d.xpNeeded} XP`);setText('gamesCompleted',d.games);setText('datesCompleted',d.dates);setText('badgesEarned',d.badges);}
+function displayRelationshipSkills(){document.querySelectorAll('.skill-item').forEach(el=>{const data=demoSkills[el.dataset.skill];if(!data)return;const bar=el.querySelector('.skill-bar > div');if(bar)bar.style.width=data.progress+'%';const label=el.querySelector('.skill-level');if(label)label.textContent=`Lv. ${data.level}`;});}
+function loadDashboardAvatar(){const container=$('playerOneAvatar');if(!container)return;let saved=null;try{saved=JSON.parse(localStorage.getItem('midVanillaAvatarV1')||'null');}catch(e){console.warn('Avatar storage unavailable:',e);}container.replaceChildren();if(!saved){container.textContent='Create your avatar ✦';return;}
+  const type=saved.currentAvatar==='female'?'female':'male';const face=saved.faceSelections||{};const equipped=saved.equipped||{};const ids=new Set(Object.values(equipped));const root='/avatar/images/';
+  function add(filename,z,opacity=1){if(!filename)return;const image=document.createElement('img');image.src=root+filename;image.alt='';image.style.zIndex=String(z);image.style.opacity=String(opacity);image.onerror=()=>image.remove();container.appendChild(image);}
+  if(ids.has('fairy_wings'))add('fairy_wings.png',1);
+  add(`${type}-base.png`,2);
+  const raw=Number(saved.skinTones?.[type]??0);const tone=Number.isFinite(raw)?Math.max(0,Math.min(100,raw)):0;
+  add(`${type}-dark-skin.png`,3,tone/100);
+  add(face.eyes||'eyes-brown.png',4);add(face.lips||'Closed-lips.png',5);
+  if(ids.has('fantasy_boots'))add('fantasy_boots.png',6);
+  if(ids.has('belt_pouch'))add('belt_pouch.png',7);
+  if(ids.has('short_cape'))add('short_cape.png',8);
+  add(face.hair||'blonde-short-hair.png',9);
+  if(ids.has('elf_ears'))add('elf_ears.png',10);
+  if(['cowboy_hat','flower_crown','leaf_circlet'].includes(equipped.hat))add(`${equipped.hat}.png`,11);
+  if(ids.has('wand'))add('wand.png',12);
+}
+function setupNavigation(){const nav=document.querySelector('.pill-navigation');if(!nav)return;nav.addEventListener('click',event=>{const link=event.target.closest('a');if(!link)return;const href=link.getAttribute('href')||'';if(href.startsWith('#')&&href!=='#'){nav.querySelectorAll('.pill-tab').forEach(tab=>{const active=tab===link;tab.classList.toggle('active',active);if(active)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current');});const more=nav.querySelector('.pill-more');if(more)more.open=false;}});document.addEventListener('click',event=>{const more=nav.querySelector('.pill-more');if(more&&more.open&&!more.contains(event.target))more.open=false;});}
+setupNavigation();
+onAuthStateChanged(auth,async user=>{
+  if(!user||user.isAnonymous){window.location.replace('login.html');return;}
+  try{
+    displayUsername(user);displayRelationshipProgress();displayRelationshipSkills();initializeIcons();
+    try{loadDashboardAvatar();}catch(error){console.error('Avatar preview failed:',error);}
+    if(dashboard)dashboard.hidden=false;
+    if(loadingMessage)loadingMessage.hidden=true;
+  }catch(error){console.error('Dashboard initialization failed:',error);if(loadingMessage)loadingMessage.textContent='Unable to open your world. Please refresh.';return;}
+  await updatePartnerCard(user);
+},error=>{console.error('Dashboard auth check failed:',error);if(loadingMessage)loadingMessage.textContent='Unable to verify your login. Please refresh.';});
+if(logoutButton)logoutButton.addEventListener('click',async()=>{logoutButton.disabled=true;if(dashboardMessage)dashboardMessage.textContent='Logging out...';try{await signOut(auth);try{sessionStorage.removeItem('midVanillaUID');sessionStorage.removeItem('midVanillaUsername');}catch(e){}window.location.replace('login.html');}catch(error){console.error('Logout failed:',error);if(dashboardMessage)dashboardMessage.textContent='Unable to log out. Please try again.';logoutButton.disabled=false;}});
