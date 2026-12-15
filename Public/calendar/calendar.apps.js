@@ -7,6 +7,40 @@ import { db, auth } from '../date-planner/firebase-config.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
+/* -----------------------------
+   VERIFIED PARTNER CONNECTION
+----------------------------- */
+
+async function getVerifiedCouple(user) {
+  const token = await user.getIdToken();
+
+  const response = await fetch(
+    'https://auth.midvanilla.com/partner/status',
+    {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error('Unable to verify partner connection');
+  }
+
+  const data = await response.json();
+
+  if (
+    data.connected === true &&
+    typeof data.coupleId === 'string' &&
+    data.coupleId.length > 0
+  ) {
+    return data.coupleId;
+  }
+
+  return null;
+}
+
 const $ = id => document.getElementById(id);
 const monthTitle = $('calendarMonth');
 const calendarDays = $('calendarDays');
@@ -43,6 +77,8 @@ function initializeCalendar() {
   let editingEventId = null;
   let ready = false;
   let authRevision = 0;
+   let activeCoupleId = null;
+
 
   function formatDate(date) {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -305,6 +341,24 @@ function initializeCalendar() {
       eventPanel.hidden = true;
       return;
     }
+
+// Verify the current couple connection.
+// A failed check must not expose shared events.
+
+activeCoupleId = null;
+
+try {
+  activeCoupleId = await getVerifiedCouple(user);
+} catch (error) {
+  console.error(
+    'Unable to verify couple connection:',
+    error
+  );
+}
+
+if (revision !== authRevision) return;
+
+     
     storageKey = `midVanillaCalendar_${user.uid}`;
     loadEvents();
     ready = true;
