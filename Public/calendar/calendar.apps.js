@@ -335,7 +335,8 @@ function initializeCalendar() {
       ready = false;
       events = [];
       storageKey = null;
-      monthTitle.textContent = '';
+       activeCoupleId = null;
+       monthTitle.textContent = '';
       calendarDays.replaceChildren();
       selectedDateEvents.replaceChildren();
       eventPanel.hidden = true;
