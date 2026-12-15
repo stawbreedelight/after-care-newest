@@ -5,7 +5,15 @@
 
 import { db, auth } from '../date-planner/firebase-config.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+import {
+  collection,
+  getDocs,
+  query,
+  where,
+  onSnapshot
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
 
 /* -----------------------------
    VERIFIED PARTNER CONNECTION
@@ -79,6 +87,12 @@ function initializeCalendar() {
   let authRevision = 0;
    let activeCoupleId = null;
 
+/* -----------------------------
+   SHARED CALENDAR LISTENER
+----------------------------- */
+
+let sharedCalendarListener = null;
+
 
   function formatDate(date) {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -106,6 +120,72 @@ function initializeCalendar() {
       calendarStatus.textContent = 'Unable to load saved events.';
     }
   }
+   
+/* -----------------------------
+   LOAD SHARED COUPLE EVENTS
+----------------------------- */
+
+function startSharedCalendarListener(coupleId, revision) {
+
+  // Stop an existing listener first.
+  if (sharedCalendarListener) {
+    sharedCalendarListener();
+    sharedCalendarListener = null;
+  }
+
+  if (!coupleId) return;
+
+  const sharedEventsRef = collection(
+    db,
+    'couples',
+    coupleId,
+    'calendarEvents'
+  );
+
+  sharedCalendarListener = onSnapshot(
+    sharedEventsRef,
+
+    snapshot => {
+
+      // Ignore updates from a previous login.
+      if (revision !== authRevision) return;
+
+      const sharedEvents = snapshot.docs.map(docSnap => {
+        const data = docSnap.data();
+
+        return {
+          id: `shared-${docSnap.id}`,
+          firestoreId: docSnap.id,
+          date: data.date,
+          title: data.title || 'Our Date',
+          time: data.time || '',
+          notes: data.notes || '',
+          colour: data.colour || 'green',
+          source: 'shared-couple'
+        };
+      });
+
+      // Replace previously loaded shared events.
+      events = events.filter(
+        event => event.source !== 'shared-couple'
+      );
+
+      events.push(...sharedEvents);
+
+      renderCalendar();
+    },
+
+    error => {
+      console.error(
+        'Shared calendar listener failed:',
+        error
+      );
+
+      calendarStatus.textContent =
+        'Shared dates are temporarily unavailable.';
+    }
+  );
+}
 
   async function loadConciergeEvents(userUid) {
     const calendarQuery = query(
@@ -332,6 +412,14 @@ function initializeCalendar() {
   onAuthStateChanged(auth, async user => {
     const revision = ++authRevision;
      activeCoupleId = null;
+     
+/* STOP PREVIOUS SHARED CALENDAR LISTENER */
+
+if (sharedCalendarListener) {
+  sharedCalendarListener();
+  sharedCalendarListener = null;
+}
+
     if (!user || user.isAnonymous) {
       ready = false;
       events = [];
@@ -360,7 +448,14 @@ try {
 
 if (revision !== authRevision) return;
 
-     
+/* START VERIFIED SHARED CALENDAR */
+
+if (activeCoupleId) {
+  startSharedCalendarListener(
+    activeCoupleId,
+    revision
+  );
+}
     storageKey = `midVanillaCalendar_${user.uid}`;
     loadEvents();
     ready = true;
