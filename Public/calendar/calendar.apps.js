@@ -331,6 +331,7 @@ function initializeCalendar() {
 
   onAuthStateChanged(auth, async user => {
     const revision = ++authRevision;
+     activeCoupleId = null;
     if (!user || user.isAnonymous) {
       ready = false;
       events = [];
