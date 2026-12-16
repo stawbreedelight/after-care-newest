@@ -15,24 +15,6 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 /* -----------------------------
-   CLEAR SHARED CALENDAR EVENTS
------------------------------ */
-
-function clearSharedCalendarEvents() {
-
-  events = events.filter(
-    event => event.source !== 'shared-couple'
-  );
-
-  if (sharedCalendarListener) {
-    sharedCalendarListener();
-    sharedCalendarListener = null;
-  }
-
-  renderCalendar();
-}
-
-/* -----------------------------
    VERIFIED PARTNER CONNECTION
 ----------------------------- */
 
@@ -138,6 +120,24 @@ let sharedCalendarListener = null;
     }
   }
    
+/* -----------------------------
+   CLEAR SHARED CALENDAR EVENTS
+----------------------------- */
+
+function clearSharedCalendarEvents() {
+
+  events = events.filter(
+    event => event.source !== 'shared-couple'
+  );
+
+  if (sharedCalendarListener) {
+    sharedCalendarListener();
+    sharedCalendarListener = null;
+  }
+
+  renderCalendar();
+}
+
 /* -----------------------------
    LOAD SHARED COUPLE EVENTS
 ----------------------------- */
