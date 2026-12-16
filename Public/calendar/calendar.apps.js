@@ -212,6 +212,9 @@ error => {
       : 'Shared dates are temporarily unavailable.';
 }
 
+  );
+}
+
   async function loadConciergeEvents(userUid) {
     const calendarQuery = query(
       collection(db, 'calendarEvents'),
