@@ -14,6 +14,23 @@ import {
   onSnapshot
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
+/* -----------------------------
+   CLEAR SHARED CALENDAR EVENTS
+----------------------------- */
+
+function clearSharedCalendarEvents() {
+
+  events = events.filter(
+    event => event.source !== 'shared-couple'
+  );
+
+  if (sharedCalendarListener) {
+    sharedCalendarListener();
+    sharedCalendarListener = null;
+  }
+
+  renderCalendar();
+}
 
 /* -----------------------------
    VERIFIED PARTNER CONNECTION
@@ -175,16 +192,24 @@ function startSharedCalendarListener(coupleId, revision) {
       renderCalendar();
     },
 
-    error => {
-      console.error(
-        'Shared calendar listener failed:',
-        error
-      );
+    
+error => {
 
-      calendarStatus.textContent =
-        'Shared dates are temporarily unavailable.';
-    }
+  if (revision !== authRevision) return;
+
+  console.error(
+    'Shared calendar listener failed:',
+    error
   );
+
+  // Remove shared events from the screen
+  // if Firebase denies access.
+  clearSharedCalendarEvents();
+
+  calendarStatus.textContent =
+    error.code === 'permission-denied'
+      ? 'Your shared calendar is no longer available.'
+      : 'Shared dates are temporarily unavailable.';
 }
 
   async function loadConciergeEvents(userUid) {
@@ -211,7 +236,12 @@ function startSharedCalendarListener(coupleId, revision) {
   function saveEvents() {
     try {
       // Concierge events are only read from Firestore; don't duplicate them in localStorage.
-      const localEvents = events.filter(event => event.source !== 'date-concierge');
+      
+const localEvents = events.filter(
+  event =>
+    event.source !== 'date-concierge' &&
+    event.source !== 'shared-couple'
+);
       localStorage.setItem(storageKey, JSON.stringify(localEvents));
       return true;
     } catch (error) {
@@ -409,72 +439,151 @@ function startSharedCalendarListener(coupleId, revision) {
   $('prevMonth').addEventListener('click', () => changeMonth(-1));
   $('nextMonth').addEventListener('click', () => changeMonth(1));
 
-  onAuthStateChanged(auth, async user => {
-    const revision = ++authRevision;
-     activeCoupleId = null;
-     
-/* STOP PREVIOUS SHARED CALENDAR LISTENER */
+  
+/* -----------------------------
+   CALENDAR AUTHENTICATION
+----------------------------- */
 
-if (sharedCalendarListener) {
-  sharedCalendarListener();
-  sharedCalendarListener = null;
-}
+onAuthStateChanged(auth, async user => {
 
-    if (!user || user.isAnonymous) {
-      ready = false;
-      events = [];
-      storageKey = null;
-       activeCoupleId = null;
-       monthTitle.textContent = '';
-      calendarDays.replaceChildren();
-      selectedDateEvents.replaceChildren();
-      eventPanel.hidden = true;
-      return;
+  const revision = ++authRevision;
+
+  /* CLEAR PREVIOUS ACCOUNT DATA */
+
+  ready = false;
+  activeCoupleId = null;
+  storageKey = null;
+  events = [];
+
+  clearSharedCalendarEvents();
+
+  eventPanel.hidden = true;
+  editingEventId = null;
+
+  /* STOP PREVIOUS SHARED LISTENER */
+
+  if (sharedCalendarListener) {
+    sharedCalendarListener();
+    sharedCalendarListener = null;
+  }
+
+  /* CHECK LOGIN */
+
+  if (!user || user.isAnonymous) {
+
+    monthTitle.textContent = '';
+    calendarDays.replaceChildren();
+    selectedDateEvents.replaceChildren();
+
+    return;
+  }
+
+  /* LOAD PERSONAL CALENDAR FIRST */
+
+  storageKey = `midVanillaCalendar_${user.uid}`;
+
+  loadEvents();
+
+  ready = true;
+
+  renderCalendar();
+
+  /* VERIFY PARTNER CONNECTION */
+
+  try {
+
+    const verifiedCoupleId =
+      await getVerifiedCouple(user);
+
+    if (revision !== authRevision) return;
+
+    activeCoupleId = verifiedCoupleId;
+
+    /* START SHARED CALENDAR LISTENER */
+
+    if (activeCoupleId) {
+
+      startSharedCalendarListener(
+        activeCoupleId,
+        revision
+      );
+
     }
 
-// Verify the current couple connection.
-// A failed check must not expose shared events.
+  } catch (error) {
 
-activeCoupleId = null;
+    if (revision !== authRevision) return;
 
-try {
-  activeCoupleId = await getVerifiedCouple(user);
-} catch (error) {
+    console.error(
+      'Unable to verify couple connection:',
+      error
+    );
+
+    activeCoupleId = null;
+
+    calendarStatus.textContent =
+      'Your personal calendar is available, but your partner connection could not be verified.';
+
+  }
+
+  /* LOAD DATE CONCIERGE EVENTS */
+
+  try {
+
+    const conciergeEvents =
+      await loadConciergeEvents(user.uid);
+
+    if (revision !== authRevision) return;
+
+    events = events.filter(
+      event => event.source !== 'date-concierge'
+    );
+
+    events.push(...conciergeEvents);
+
+    renderCalendar();
+
+  } catch (error) {
+
+    if (revision !== authRevision) return;
+
+    console.error(
+      'Unable to load Date Concierge events:',
+      error
+    );
+
+    calendarStatus.textContent =
+      'Your personal calendar is ready, but some Date Concierge dates could not be loaded.';
+
+  }
+
+}, error => {
+
   console.error(
-    'Unable to verify couple connection:',
+    'Calendar auth error:',
     error
   );
-}
 
-if (revision !== authRevision) return;
+  ++authRevision;
 
-/* START VERIFIED SHARED CALENDAR */
+  ready = false;
+  activeCoupleId = null;
+  storageKey = null;
+  events = [];
 
-if (activeCoupleId) {
-  startSharedCalendarListener(
-    activeCoupleId,
-    revision
-  );
-}
-    storageKey = `midVanillaCalendar_${user.uid}`;
-    loadEvents();
-    ready = true;
-    // The personal calendar should render even if the Firestore request fails.
-    renderCalendar();
-    try {
-      const conciergeEvents = await loadConciergeEvents(user.uid);
-      if (revision !== authRevision) return;
-      events = events.filter(event => event.source !== 'date-concierge');
-      events.push(...conciergeEvents);
-      renderCalendar();
-    } catch (error) {
-      if (revision !== authRevision) return;
-      console.error('Unable to load Date Concierge events:', error);
-      calendarStatus.textContent = 'Your personal calendar is ready, but some shared dates could not be loaded.';
-    }
-  }, error => {
-    console.error('Calendar auth error:', error);
-    ready = false;
-    calendarStatus.textContent = 'Unable to verify calendar access.';
-  });
+  if (sharedCalendarListener) {
+    sharedCalendarListener();
+    sharedCalendarListener = null;
+  }
+
+  monthTitle.textContent = '';
+  calendarDays.replaceChildren();
+  selectedDateEvents.replaceChildren();
+  eventPanel.hidden = true;
+
+  calendarStatus.textContent =
+    'Unable to verify calendar access.';
+
+});
+
 }
