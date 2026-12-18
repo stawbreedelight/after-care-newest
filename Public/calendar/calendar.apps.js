@@ -218,42 +218,98 @@ error => {
   );
 }
 
-  async function loadConciergeEvents(userUid) {
-    const calendarQuery = query(
-      collection(db, 'calendarEvents'),
-      where('participantUids', 'array-contains', userUid)
-    );
-    const snapshot = await getDocs(calendarQuery);
-    return snapshot.docs.map(docSnap => {
-      const data = docSnap.data();
-       
-/* HIDE SURPRISE DETAILS FROM PLAYER 2 */
+/* -----------------------------
+   LOAD DATE CONCIERGE EVENTS
+   PRIVATE SURPRISE SUPPORT
+----------------------------- */
 
-const hideSurprise =
-  data.revealMode === 'surprise' &&
-  data.player2Uid === userUid;
+async function loadConciergeEvents(userUid) {
+
+  const calendarQuery = query(
+    collection(db, "calendarEvents"),
+    where("participantUids", "array-contains", userUid)
+  );
+
+  const snapshot = await getDocs(calendarQuery);
+
+  const conciergeEvents = await Promise.all(
+    snapshot.docs.map(async docSnap => {
+
+      const data = docSnap.data();
+
+      const isSurprise =
+        data.revealMode === "surprise";
+
+      const isPlayer1 =
+        data.player1Uid === userUid;
+
+      let displayTitle =
+        data.title || "Date Night";
+
+      let displayNotes =
+        data.description || "Planned with Date Concierge";
+
+      /* PLAYER 2: HIDE SURPRISE */
+
+      if (isSurprise && !isPlayer1) {
+
+        displayTitle = "A Sweet Surprise 🎁";
+
+        displayNotes =
+          "Your person has planned something special for you!";
+      }
+
+      /* PLAYER 1: LOAD PRIVATE DETAILS */
+
+      if (isSurprise && isPlayer1) {
+
+        try {
+
+          const secretDateRef = doc(
+            db,
+            "datePlannerSecrets",
+            docSnap.id
+          );
+
+          const secretDateSnap =
+            await getDoc(secretDateRef);
+
+          if (secretDateSnap.exists()) {
+
+            const secretData = secretDateSnap.data();
+
+            displayTitle =
+              secretData.title || "A Sweet Surprise 🎁";
+
+            displayNotes =
+              secretData.description || "";
+          }
+
+        } catch (error) {
+
+          console.error(
+            "Unable to load private date:",
+            error
+          );
+        }
+      }
 
       return {
         id: `concierge-${docSnap.id}`,
         firestoreId: docSnap.id,
         date: data.date,
-        
-title: hideSurprise
-  ? 'A Sweet Surprise 🎁'
-  : (data.title || 'Date Night'),
-
-time: data.time || '',
-
-notes: hideSurprise
-  ? 'Your person has planned something special for you!'
-  : (data.description || 'Planned with Date Concierge'),
-
-        colour: 'purple',
-        source: 'date-concierge'
+        title: displayTitle,
+        time: data.time || "",
+        notes: displayNotes,
+        colour: "purple",
+        source: "date-concierge"
       };
-    });
-  }
 
+    })
+  );
+
+  return conciergeEvents;
+}
   function saveEvents() {
     try {
       // Concierge events are only read from Firestore; don't duplicate them in localStorage.
