@@ -1873,8 +1873,10 @@ function showConcierge(
     "none";
 }
 
+
 /* -----------------------------
    SAVE DATE TO CALENDAR
+   PRIVATE SURPRISE SUPPORT
 ----------------------------- */
 
 async function saveDateToCalendar() {
@@ -1883,148 +1885,139 @@ async function saveDateToCalendar() {
     !currentConciergeRoomData ||
     !currentConciergeWinningIdea
   ) {
-
-    alert(
-      "We couldn't find the date information."
-    );
-
+    alert("We couldn't find the date information.");
     return;
   }
 
-
-  const roomData =
-    currentConciergeRoomData;
-
-  const winningIdea =
-    currentConciergeWinningIdea;
-
+  const roomData = currentConciergeRoomData;
+  const winningIdea = currentConciergeWinningIdea;
 
   if (
     !roomData.finalScheduledDate ||
     !roomData.finalScheduledTime
   ) {
-
-    alert(
-      "The date needs to be scheduled first."
-    );
-
+    alert("The date needs to be scheduled first.");
     return;
   }
 
+  if (
+    !roomData.player1Uid ||
+    !roomData.player2Uid
+  ) {
+    alert("Both players must join before saving.");
+    return;
+  }
+
+  const isSurprise =
+    roomData.revealMode === "surprise";
+
+  if (
+    !auth.currentUser ||
+    auth.currentUser.uid !== roomData.player1Uid
+  ) {
+    alert("Only the date planner can add this date.");
+    return;
+  }
 
   try {
 
-    addToCalendarButton.disabled =
-      true;
+    addToCalendarButton.disabled = true;
 
+    const calendarEventRef = doc(
+      db,
+      "calendarEvents",
+      currentRoomCode
+    );
 
-    /*
-      Use the room code as the
-      calendar event ID.
+    const existingEvent =
+      await getDoc(calendarEventRef);
 
-      This prevents duplicate
-      calendar events.
-    */
+    const participantUids = [
+      roomData.player1Uid,
+      roomData.player2Uid
+    ];
 
-    const calendarEventRef =
-      doc(
+    /* ---------------------------------
+       SAVE REAL DETAILS PRIVATELY FIRST
+    --------------------------------- */
+
+    if (isSurprise) {
+
+      const secretDateRef = doc(
         db,
-        "calendarEvents",
+        "datePlannerSecrets",
         currentRoomCode
       );
 
-
-    const existingEvent =
-      await getDoc(
-        calendarEventRef
+      await setDoc(
+        secretDateRef,
+        {
+          dateIdeaId: String(winningIdea.id),
+          title: winningIdea.title,
+          description:
+            winningIdea.description || "",
+          updatedAt: serverTimestamp()
+        },
+        { merge: true }
       );
 
+    }
 
-    const participantUids =
-      [
-        roomData.player1Uid,
-        roomData.player2Uid
-      ].filter(Boolean);
-
-/* -----------------------------
-   SURPRISE DATE PROTECTION
------------------------------ */
-
-const isSurprise =
-  roomData.revealMode === "surprise";
+    /* ---------------------------------
+       SHARED CALENDAR INFORMATION
+    --------------------------------- */
 
     const calendarData = {
 
-      roomCode:
-        currentRoomCode,
+      roomCode: currentRoomCode,
 
-      source:
-        "date-concierge",
+      source: "date-concierge",
 
-      status:
-        "scheduled",
+      status: "scheduled",
 
-      dateIdeaId:
-        winningIdea.id,
+      dateIdeaId: isSurprise
+        ? null
+        : String(winningIdea.id),
 
-      title:
-        winningIdea.title,
+      title: isSurprise
+        ? "A Sweet Surprise 🎁"
+        : winningIdea.title,
 
-      description:
-        winningIdea.description,
+      description: isSurprise
+        ? "Your person has planned something special for you!"
+        : (winningIdea.description || ""),
 
-      date:
-        roomData.finalScheduledDate,
+      date: roomData.finalScheduledDate,
 
-      time:
-        roomData.finalScheduledTime,
+      time: roomData.finalScheduledTime,
 
-      revealMode:
-        roomData.revealMode,
+      revealMode: roomData.revealMode,
 
-      player1Uid:
-        roomData.player1Uid,
+      player1Uid: roomData.player1Uid,
 
-      player2Uid:
-        roomData.player2Uid,
+      player2Uid: roomData.player2Uid,
 
-      participantUids:
-        participantUids,
+      participantUids,
 
-      updatedAt:
-        serverTimestamp()
+      updatedAt: serverTimestamp()
     };
 
-
-    /*
-      Only create createdAt
-      the first time.
-    */
-
-    if (
-      !existingEvent.exists()
-    ) {
-
+    if (!existingEvent.exists()) {
       calendarData.createdAt =
         serverTimestamp();
     }
 
-
     await setDoc(
       calendarEventRef,
       calendarData,
-      {
-        merge: true
-      }
+      { merge: true }
     );
-
 
     addToCalendarButton.style.display =
       "none";
 
     calendarSaveMessage.style.display =
       "block";
-
 
   } catch (error) {
 
@@ -2033,22 +2026,17 @@ const isSurprise =
       error
     );
 
-
     alert(
       "Calendar error:\n" +
-      (error.code ||
-        "unknown") +
+      (error.code || "unknown") +
       "\n" +
       error.message
     );
-
 
     addToCalendarButton.disabled =
       false;
   }
 }
-
-
 /* -----------------------------
    ADD TO CALENDAR BUTTON
 ----------------------------- */
