@@ -236,6 +236,47 @@ async function getSignedInUser() {
   return userCredential.user;
 }
 
+/* -----------------------------
+   GET PRIVATE SURPRISE WINNER
+----------------------------- */
+
+async function getPrivateSurpriseWinner(
+  roomCode
+) {
+
+  const user =
+    await getSignedInUser();
+
+  const token =
+    await user.getIdToken();
+
+  const response =
+    await fetch(
+      "https://auth.midvanilla.com/date-planner/private-winner?roomCode=" +
+      encodeURIComponent(roomCode),
+      {
+        method: "GET",
+
+        headers: {
+          Authorization:
+            `Bearer ${token}`
+        }
+      }
+    );
+
+  const data =
+    await response.json();
+
+  if (!response.ok) {
+
+    throw new Error(
+      data.error ||
+      "Unable to calculate the surprise winner."
+    );
+  }
+
+  return data;
+}
 
 /* -----------------------------
    LOAD DATE LIBRARY
@@ -2109,12 +2150,78 @@ if (addToCalendarButton) {
    FINAL WINNER
 ----------------------------- */
 
-function showFinalResult(
+async function showFinalResult(
   roomData
 ) {
 
   hideAllScreens();
+/* ---------------------------------
+   PRIVATE SURPRISE WINNER
+--------------------------------- */
 
+if (
+  roomData.revealMode === "surprise" &&
+  currentPlayer === "player1"
+) {
+
+  try {
+
+    const privateResult =
+      await getPrivateSurpriseWinner(
+        currentRoomCode
+      );
+
+    if (
+      privateResult.status === "waiting"
+    ) {
+      showWaitingScreen();
+      return;
+    }
+
+    if (
+      privateResult.status === "no_matches"
+    ) {
+
+      finalResult.style.display =
+        "block";
+
+      winningDate.innerHTML = `
+        <p>
+          No mutual matches were found.
+        </p>
+      `;
+
+      return;
+    }
+
+    if (
+      privateResult.status === "winner"
+    ) {
+
+      roomData.finalDateId =
+        privateResult.winningDateIds[0];
+    }
+
+  } catch (error) {
+
+    console.error(
+      "Private winner error:",
+      error
+    );
+
+    finalResult.style.display =
+      "block";
+
+    winningDate.innerHTML = `
+      <p>
+        We couldn't calculate
+        your surprise date yet.
+      </p>
+    `;
+
+    return;
+  }
+}
   const matches =
     getMutualMatches(
       roomData
