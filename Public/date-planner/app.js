@@ -1946,6 +1946,12 @@ async function saveDateToCalendar() {
         roomData.player2Uid
       ].filter(Boolean);
 
+/* -----------------------------
+   SURPRISE DATE PROTECTION
+----------------------------- */
+
+const isSurprise =
+  roomData.revealMode === "surprise";
 
     const calendarData = {
 
