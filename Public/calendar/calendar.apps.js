@@ -223,13 +223,28 @@ error => {
     const snapshot = await getDocs(calendarQuery);
     return snapshot.docs.map(docSnap => {
       const data = docSnap.data();
+       
+/* HIDE SURPRISE DETAILS FROM PLAYER 2 */
+
+const hideSurprise =
+  data.revealMode === 'surprise' &&
+  data.player2Uid === userUid;
+
       return {
         id: `concierge-${docSnap.id}`,
         firestoreId: docSnap.id,
         date: data.date,
-        title: data.title || 'Date Night',
-        time: data.time || '',
-        notes: data.description || 'Planned with Date Concierge',
+        
+title: hideSurprise
+  ? 'A Sweet Surprise 🎁'
+  : (data.title || 'Date Night'),
+
+time: data.time || '',
+
+notes: hideSurprise
+  ? 'Your person has planned something special for you!'
+  : (data.description || 'Planned with Date Concierge'),
+
         colour: 'purple',
         source: 'date-concierge'
       };
