@@ -7,7 +7,10 @@ import { db, auth } from '../date-planner/firebase-config.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 import {
+
   collection,
+  doc,
+  getDoc,
   getDocs,
   query,
   where,
