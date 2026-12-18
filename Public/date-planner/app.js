@@ -1083,6 +1083,59 @@ submitRankingButton
           }
         );
 
+/* ---------------------------------
+   SAVE PRIVATE SURPRISE RANKINGS
+--------------------------------- */
+
+const currentUser =
+  await getSignedInUser();
+
+if (
+  currentPlayer === "player1" &&
+  currentUser.uid !==
+    (await getDoc(
+      doc(db, "datePlannerRooms", currentRoomCode)
+    )).data()?.player1Uid
+) {
+  throw new Error("Player identity mismatch.");
+}
+
+if (
+  currentPlayer === "player2" &&
+  currentUser.uid !==
+    (await getDoc(
+      doc(db, "datePlannerRooms", currentRoomCode)
+    )).data()?.player2Uid
+) {
+  throw new Error("Player identity mismatch.");
+}
+
+const rankingRoomSnap = await getDoc(
+  doc(db, "datePlannerRooms", currentRoomCode)
+);
+
+if (
+  rankingRoomSnap.data()?.revealMode === "surprise"
+) {
+
+  const privateRankingRef = doc(
+    db,
+    "datePlannerRooms",
+    currentRoomCode,
+    "privateRankings",
+    currentUser.uid
+  );
+
+  await setDoc(
+    privateRankingRef,
+    {
+      rankings,
+      submittedAt: serverTimestamp()
+    }
+  );
+
+}
+
         const roomRef =
           doc(
             db,
