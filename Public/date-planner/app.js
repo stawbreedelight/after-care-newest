@@ -227,6 +227,8 @@ let currentConciergeWinningIdea =
 
 async function getSignedInUser() {
 
+  await auth.authStateReady();
+  
   if (auth.currentUser) {
     return auth.currentUser;
   }
@@ -3562,10 +3564,18 @@ joinButton
     "click",
     async () => {
 
-      const enteredCode =
+    const invitationCode =
+    new URLSearchParams(
+        window.location.search
+    ).get("room");
+
+const enteredCode =
+    (
+        invitationCode ||
         roomCodeInput.value
-          .trim()
-          .toUpperCase();
+    )
+    .trim()
+    .toUpperCase();
 
       if (
         !enteredCode
@@ -3913,3 +3923,72 @@ noButton
       );
     }
   );
+
+/* =====================================
+   AUTOMATIC PARTNER GAME JOIN
+===================================== */
+
+async function autoJoinPartnerGame() {
+
+    const params = new URLSearchParams(
+        window.location.search
+    );
+
+    const roomCode = params.get("room");
+
+    if (!roomCode) {
+        return;
+    }
+
+    if (!/^[A-HJ-NP-Z2-9]{6}$/.test(
+        roomCode.trim().toUpperCase()
+    )) {
+        alert("Invalid game invitation.");
+        return;
+    }
+
+    await auth.authStateReady();
+
+    if (
+        !auth.currentUser ||
+        auth.currentUser.isAnonymous
+    ) {
+        alert(
+            "Please log in to join your partner."
+        );
+
+        return;
+    }
+
+    hideAllScreens();
+
+    joinScreen.style.display = "block";
+
+    roomCodeInput.value =
+    roomCode.trim().toUpperCase();
+
+params.delete("room");
+
+const cleanUrl = new URL(window.location.href);
+
+cleanUrl.search = params.toString();
+
+window.history.replaceState(
+    window.history.state,
+    "",
+    cleanUrl.toString()
+);
+
+joinButton.click();
+}
+
+autoJoinPartnerGame().catch(error => {
+
+    console.error(
+        "Automatic game join failed:",
+        error
+    );
+
+    alert("Unable to open your game invitation.");
+
+});
