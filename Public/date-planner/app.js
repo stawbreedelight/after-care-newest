@@ -204,6 +204,7 @@ let currentPlayer = "";
 let currentDateIndex = 0;
 
 let roomListener = null;
+let finalResultRequestId = 0;
 
 let allDateIdeas = [];
 let dateIdeas = [];
@@ -721,11 +722,12 @@ function startRoomListener(
     roomListener();
   }
 
-  roomListener =
-    onSnapshot(
-      roomRef,
+  roomListener = onSnapshot(
+  roomRef,
 
-      (roomSnap) => {
+  { includeMetadataChanges: true },
+
+  (roomSnap) => {
 
         if (
           !roomSnap.exists()
@@ -743,9 +745,19 @@ function startRoomListener(
             true
         ) {
 
-          showFinalResult(
-            roomData
-          );
+          if (
+  roomSnap.metadata.hasPendingWrites ||
+  roomSnap.metadata.fromCache
+) {
+  return;
+}
+
+showFinalResult(roomData).catch(error => {
+  console.error(
+    "Final result listener error:",
+    error
+  );
+});
 
           return;
         }
@@ -1200,16 +1212,38 @@ if (
 
             : "rankingFinished2";
 
-        await updateDoc(
-          roomRef,
-          {
-            [rankingField]:
-              rankings,
+        /* ---------------------------------
+   SAVE RANKING COMPLETION
+--------------------------------- */
 
-            [finishedField]:
-              true
-          }
-        );
+if (
+  rankingRoomSnap.data()?.revealMode === "surprise"
+) {
+
+  // Surprise Mode:
+  // Only share the completion status.
+
+  await updateDoc(
+    roomRef,
+    {
+      [finishedField]: true
+    }
+  );
+
+} else {
+
+  // Shared Mode:
+  // Keep the existing ranking system.
+
+  await updateDoc(
+    roomRef,
+    {
+      [rankingField]: rankings,
+      [finishedField]: true
+    }
+  );
+
+}
 
         rankingList.innerHTML = `
           <div class="match-card">
@@ -1399,7 +1433,12 @@ async function saveFinalSchedule(
 function renderScheduleState(
   roomData
 ) {
+const finalScheduleBox =
+  finalDateInput.closest(".schedule-box");
 
+if (finalScheduleBox) {
+  finalScheduleBox.style.display = "";
+}
   const isSecretPartner =
     roomData.revealMode ===
       "surprise" &&
@@ -2154,73 +2193,333 @@ async function showFinalResult(
   roomData
 ) {
 
+  const requestId = ++finalResultRequestId;
+  const resultRoomCode = currentRoomCode;
+
   hideAllScreens();
+
+  /* CONTROL FINAL SCHEDULING VISIBILITY */
+
+const finalScheduleBox =
+  finalDateInput.closest(".schedule-box");
+
+if (finalScheduleBox) {
+
+  finalScheduleBox.style.display =
+    roomData.revealMode === "surprise"
+      ? "none"
+      : "";
+}
 /* ---------------------------------
    PRIVATE SURPRISE WINNER
 --------------------------------- */
 
-if (
-  roomData.revealMode === "surprise" &&
-  currentPlayer === "player1"
-) {
+if (roomData.revealMode === "surprise") {
+
+  /* PLAYER 2 — KEEP THE SURPRISE */
+
+  if (currentPlayer === "player2") {
+
+    surpriseSchedule.style.display =
+      "block";
+
+    renderScheduleState(roomData);
+
+    return;
+  }
+
+  /* PLAYER 1 — PRIVATE WINNER */
 
   try {
 
     const privateResult =
-      await getPrivateSurpriseWinner(
-        currentRoomCode
+  await getPrivateSurpriseWinner(
+    resultRoomCode
+  );
+
+if (
+  requestId !== finalResultRequestId ||
+  resultRoomCode !== currentRoomCode
+) {
+  return;
+}
+
+    if (privateResult.status === "waiting") {
+
+      showWaitingScreen();
+
+      return;
+    }
+
+    if (privateResult.status === "no_matches") {
+
+      finalResult.style.display = "block";
+
+      winningDate.textContent =
+        "No mutual matches were found.";
+
+      return;
+    }
+
+    if (privateResult.status === "winner") {
+
+      const winner = allDateIdeas.find(
+        idea =>
+          idea.id ===
+          privateResult.winningDateIds[0]
       );
 
-    if (
-      privateResult.status === "waiting"
-    ) {
-      showWaitingScreen();
+      if (!winner) {
+        throw new Error(
+          "Private winning date not found."
+        );
+      }
+
+      if (
+        roomData.finalScheduledDate &&
+        roomData.finalScheduledTime
+      ) {
+
+        showConcierge(
+          roomData,
+          winner
+        );
+
+        return;
+      }
+
+      finalResult.style.display = "block";
+
+      const card =
+        document.createElement("div");
+
+      card.className = "match-card";
+
+      const title =
+        document.createElement("h2");
+
+      title.textContent = winner.title;
+
+      const description =
+        document.createElement("p");
+
+      description.textContent =
+        winner.description;
+
+      card.append(title, description);
+
+      winningDate.replaceChildren(card);
+
+      renderScheduleState(roomData);
+
       return;
     }
 
-    if (
-      privateResult.status === "no_matches"
-    ) {
+/* ---------------------------------
+   PRIVATE TIE SELECTION
+--------------------------------- */
 
-      finalResult.style.display =
-        "block";
+if (privateResult.status === "tie") {
 
-      winningDate.innerHTML = `
-        <p>
-          No mutual matches were found.
-        </p>
-      `;
+  const secretRef = doc(
+    db,
+    "datePlannerSecrets",
+    currentRoomCode
+  );
 
-      return;
-    }
+  const secretSnap =
+    await getDoc(secretRef);
 
-    if (
-      privateResult.status === "winner"
-    ) {
-
-      roomData.finalDateId =
-        privateResult.winningDateIds[0];
-    }
-
-  } catch (error) {
-
-    console.error(
-      "Private winner error:",
-      error
+  if (
+  requestId !== finalResultRequestId ||
+  resultRoomCode !== currentRoomCode
+) {
+  return;
+}
+  const tiedIdeas =
+    allDateIdeas.filter(
+      idea =>
+        privateResult.winningDateIds.includes(
+          idea.id
+        )
     );
 
-    finalResult.style.display =
-      "block";
+  if (tiedIdeas.length === 0) {
+    throw new Error(
+      "No tied date ideas were found."
+    );
+  }
+
+  /* RESTORE PREVIOUS PRIVATE SELECTION */
+
+  const savedWinner =
+    secretSnap.exists()
+      ? tiedIdeas.find(
+          idea =>
+            idea.id ===
+            secretSnap.data().dateIdeaId
+        )
+      : null;
+
+  if (savedWinner) {
+
+    if (
+      roomData.finalScheduledDate &&
+      roomData.finalScheduledTime
+    ) {
+
+      showConcierge(
+        roomData,
+        savedWinner
+      );
+
+      return;
+    }
+
+    finalResult.style.display = "block";
 
     winningDate.innerHTML = `
-      <p>
-        We couldn't calculate
-        your surprise date yet.
-      </p>
+      <div class="match-card">
+        <h2>${savedWinner.title}</h2>
+        <p>${savedWinner.description}</p>
+      </div>
     `;
+
+    renderScheduleState(roomData);
 
     return;
   }
+
+  /* DISPLAY PRIVATE TIED OPTIONS */
+
+  finalResult.style.display = "block";
+
+  winningDate.innerHTML = `
+    <p>
+      You have a tie! 💕
+      Secretly choose which date
+      you'd like to plan.
+    </p>
+  `;
+
+  tiedIdeas.forEach(winner => {
+
+    const card =
+      document.createElement("div");
+
+    card.className = "match-card";
+
+    card.innerHTML = `
+      <h2>${winner.title}</h2>
+
+      <p>${winner.description}</p>
+
+      <button class="choose-tie-winner">
+        Choose This Date
+      </button>
+    `;
+
+    const chooseButton =
+      card.querySelector(
+        ".choose-tie-winner"
+      );
+
+    chooseButton.addEventListener(
+      "click",
+      async () => {
+
+        const tieButtons =
+          winningDate.querySelectorAll(
+            ".choose-tie-winner"
+          );
+
+        try {
+
+          tieButtons.forEach(button => {
+            button.disabled = true;
+          });
+
+          /* SAVE THE WINNER PRIVATELY */
+
+          await setDoc(
+            secretRef,
+            {
+              dateIdeaId: String(winner.id),
+
+              title: winner.title,
+
+              description:
+                winner.description || "",
+
+              updatedAt: serverTimestamp()
+            },
+            { merge: true }
+          );
+
+          /* REFRESH THE RESULT */
+
+          const latestRoom = await getDoc(
+            doc(
+              db,
+              "datePlannerRooms",
+              currentRoomCode
+            )
+          );
+
+          await showFinalResult(
+            latestRoom.data()
+          );
+
+        } catch (error) {
+
+          console.error(
+            "Private tie selection error:",
+            error
+          );
+
+          alert(
+            "Unable to save your surprise date:\n" +
+            error.message
+          );
+
+          tieButtons.forEach(button => {
+            button.disabled = false;
+          });
+        }
+      }
+    );
+
+    winningDate.appendChild(card);
+  });
+
+  return;
+}
+
+    throw new Error(
+      "Unexpected private winner response."
+    );
+
+  } catch (error) {
+
+  if (
+    requestId !== finalResultRequestId ||
+    resultRoomCode !== currentRoomCode
+  ) {
+    return;
+  }
+
+  console.error(
+    "Private winner error:",
+    error
+  );
+
+  finalResult.style.display = "block";
+
+  winningDate.textContent =
+    "We couldn't calculate your surprise date yet.";
+
+  return;
+}
 }
   const matches =
     getMutualMatches(
