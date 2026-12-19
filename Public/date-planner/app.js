@@ -237,6 +237,61 @@ async function getSignedInUser() {
   return userCredential.user;
 }
 
+/* =====================================
+   VERIFIED COUPLE CONNECTION
+===================================== */
+
+async function getVerifiedCouple(user) {
+
+  if (!user || user.isAnonymous) {
+    return null;
+  }
+
+  const token = await user.getIdToken();
+
+  const response = await fetch(
+    "https://auth.midvanilla.com/partner/status",
+    {
+      method: "GET",
+
+      headers: {
+        Authorization: `Bearer ${token}`
+      },
+
+      cache: "no-store"
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      "Unable to verify your partner connection."
+    );
+  }
+
+  const data = await response.json();
+
+  if (data.connected === false) {
+    return null;
+  }
+
+  if (
+    data.connected !== true ||
+    typeof data.coupleId !== "string" ||
+    typeof data.partnerUid !== "string" ||
+    data.partnerUid === user.uid
+  ) {
+    throw new Error(
+      "Invalid partner connection information."
+    );
+  }
+
+  return {
+    coupleId: data.coupleId,
+    partnerUid: data.partnerUid,
+    partnerUsername: data.partnerUsername
+  };
+}
+
 /* -----------------------------
    GET PRIVATE SURPRISE WINNER
 ----------------------------- */
@@ -3093,7 +3148,12 @@ createButton
 
         const user =
           await getSignedInUser();
+        
+/* VERIFY COUPLE CONNECTION */
 
+const verifiedCouple =
+  await getVerifiedCouple(user);
+        
         if (
           allDateIdeas.length ===
           0
@@ -3143,11 +3203,13 @@ createButton
             createdAt:
               serverTimestamp(),
 
-            player1Uid:
-              user.uid,
+            player1Uid: user.uid,
 
-            player2Uid:
-              null,
+player2Uid: null,
+
+...(verifiedCouple
+  ? { coupleId: verifiedCouple.coupleId }
+  : {}),
 
             player1Finished:
               false,
@@ -3476,6 +3538,33 @@ joinButton
 
         const roomData =
           roomSnap.data();
+
+        /* =====================================
+   VERIFY CONNECTED PARTNER
+===================================== */
+
+if (roomData.coupleId) {
+
+  const verifiedCouple =
+    await getVerifiedCouple(user);
+
+  if (
+    !verifiedCouple ||
+
+    verifiedCouple.coupleId !==
+      roomData.coupleId ||
+
+    verifiedCouple.partnerUid !==
+      roomData.player1Uid
+  ) {
+
+    alert(
+      "This game belongs to another couple."
+    );
+
+    return;
+  }
+}
 
         if (
           roomData.player1Uid ===
