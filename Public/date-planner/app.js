@@ -291,7 +291,70 @@ async function getVerifiedCouple(user) {
     partnerUsername: data.partnerUsername
   };
 }
+/* =====================================
+   CREATE PARTNER GAME INVITATION
+===================================== */
 
+async function createGameInvitation(roomCode) {
+
+    const user = await getSignedInUser();
+
+    const verifiedCouple =
+        await getVerifiedCouple(user);
+
+    if (!verifiedCouple) {
+        return;
+    }
+
+    const roomSnap = await getDoc(
+        doc(db, "datePlannerRooms", roomCode)
+    );
+
+    if (!roomSnap.exists()) {
+        return;
+    }
+
+    const roomData = roomSnap.data();
+
+    if (
+        roomData.coupleId !== verifiedCouple.coupleId ||
+        roomData.player1Uid !== user.uid ||
+        roomData.player2Uid !== null ||
+        roomData.selectedDateIds?.length !== 12
+    ) {
+        return;
+    }
+
+    const invitationRef = doc(
+        db,
+        "couples",
+        verifiedCouple.coupleId,
+        "gameInvitations",
+        roomCode
+    );
+
+    const invitationSnap = await getDoc(invitationRef);
+
+    if (invitationSnap.exists()) {
+        return;
+    }
+
+    await setDoc(invitationRef, {
+
+        gameType: "date-planner",
+
+        roomCode: roomCode,
+
+        status: "pending",
+
+        createdBy: user.uid,
+
+        invitedUid: verifiedCouple.partnerUid,
+
+        createdAt: serverTimestamp()
+
+    });
+}
 /* -----------------------------
    GET PRIVATE SURPRISE WINNER
 ----------------------------- */
@@ -3450,7 +3513,22 @@ startFilteredGameButton
               selectedDateIds
           }
         );
+try {
 
+    await createGameInvitation(currentRoomCode);
+
+} catch (invitationError) {
+
+    console.error(
+        "Unable to create partner invitation:",
+        invitationError
+    );
+
+    alert(
+        "Your game is ready, but we couldn't send your partner an invitation. You can still share your room code."
+    );
+
+}
         await openGame(
           currentRoomCode,
           "player1"
