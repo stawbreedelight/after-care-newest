@@ -3,20 +3,30 @@
    MID VANILLA — MERGED DASHBOARD
    Original Dashboard + Dashboard V2 Design
 ========================================== */
-
-
 /* -----------------------------
    FIREBASE AUTHENTICATION
 ----------------------------- */
 
-import { auth } from './date-planner/firebase-config.js';
+import { auth, db } from './date-planner/firebase-config.js';
 
 import {
-  onAuthStateChanged,
-  signOut
+    onAuthStateChanged,
+    signOut
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 
+/* -----------------------------
+   FIREBASE FIRESTORE
+----------------------------- */
+
+import {
+    collection,
+    doc,
+    getDoc,
+    query,
+    where,
+    onSnapshot
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 /* -----------------------------
    PAGE ELEMENTS
 ----------------------------- */
