@@ -156,3 +156,154 @@ html.has-custom-dashboard-background .v2-header{background-image:var(--custom-da
   }
   .v2-header .dashboard-greeting { bottom: 17px; }
 }
+/* =====================================
+   OUR ADVENTURES
+===================================== */
+
+.our-adventures {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #dac8e5;
+}
+
+.adventures-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.adventures-header h3 {
+    margin: 0;
+    font-size: 19px;
+    color: #79458f;
+}
+
+.adventure-count {
+    background: #e8eed8;
+    color: #647c43;
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.adventure-count[hidden] {
+    display: none;
+}
+
+.adventure-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+
+/* EMPTY STATE */
+
+.adventure-empty {
+    padding: 14px;
+    text-align: center;
+    background: #faf7ef;
+    border: 1px dashed #dac8e5;
+    border-radius: 16px;
+    color: #79458f;
+}
+
+.adventure-empty svg {
+    width: 24px;
+    height: 24px;
+    color: #8da36b;
+}
+
+.adventure-empty p {
+    margin: 5px 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.adventure-empty span {
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+
+/* ACTIVE GAME INVITATION */
+
+.adventure-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: #e8eed8;
+    border: 1px solid #b9ca94;
+    border-radius: 16px;
+}
+
+.adventure-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    background: #f9f6ed;
+    border-radius: 12px;
+    color: #79458f;
+}
+
+.adventure-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.adventure-details h4 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    color: #79458f;
+}
+
+.adventure-details p {
+    margin: 0;
+    font-size: 12px;
+    color: #79458f;
+}
+
+.adventure-join-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 16px;
+    background: #bdcc95;
+    border: 1px solid #9fb575;
+    border-radius: 24px;
+    color: #79458f;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.adventure-join-button:hover {
+    background: #adbf81;
+}
+
+
+/* MOBILE LAYOUT */
+
+@media (max-width: 480px) {
+
+    .adventure-card {
+        flex-wrap: wrap;
+    }
+
+    .adventure-join-button {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+}
