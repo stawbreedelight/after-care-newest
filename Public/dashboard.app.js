@@ -41,6 +41,273 @@ const dashboardMessage = $('dashboardMessage');
 
 const logoutButton = $('logoutButton');
 
+/* -----------------------------
+   OUR ADVENTURES ELEMENTS
+----------------------------- */
+
+const ourAdventures = $('ourAdventures');
+
+const adventureList = $('adventureList');
+
+const adventureCount = $('adventureCount');
+
+let unsubscribeGameInvitations = null;
+
+let adventureListenerVersion = 0;
+
+
+/* =====================================
+   STOP GAME INVITATIONS
+===================================== */
+
+function stopGameInvitations() {
+
+    adventureListenerVersion++;
+
+    if (unsubscribeGameInvitations) {
+
+        unsubscribeGameInvitations();
+
+        unsubscribeGameInvitations = null;
+
+    }
+
+    if (adventureCount) {
+
+        adventureCount.hidden = true;
+
+        adventureCount.textContent = "";
+
+    }
+
+    if (adventureList) {
+
+        adventureList.innerHTML = `
+            <div class="adventure-empty">
+
+                <i data-lucide="gamepad-2"></i>
+
+                <p>No adventures in progress.</p>
+
+                <span>
+                    Your next adventure together awaits!
+                </span>
+
+            </div>
+        `;
+
+    }
+
+    window.lucide?.createIcons();
+
+}
+
+/* =====================================
+   LISTEN FOR GAME INVITATIONS
+===================================== */
+
+function listenForGameInvitations(
+    coupleId,
+    userUid,
+    partnerUid
+) {
+
+    stopGameInvitations();
+
+    const listenerVersion =
+        adventureListenerVersion;
+
+    const invitationsRef = collection(
+        db,
+        "couples",
+        coupleId,
+        "gameInvitations"
+    );
+
+    const invitationsQuery = query(
+        invitationsRef,
+        where("invitedUid", "==", userUid),
+        where("status", "==", "pending")
+    );
+
+    unsubscribeGameInvitations = onSnapshot(
+
+        invitationsQuery,
+
+        async (snapshot) => {
+
+            const invitations = [];
+
+            for (const invitationDoc of snapshot.docs) {
+
+                const invitation =
+                    invitationDoc.data();
+
+                if (
+                    invitation.gameType !== "date-planner" ||
+                    invitation.createdBy !== partnerUid ||
+                    invitation.invitedUid !== userUid ||
+                    invitation.roomCode !== invitationDoc.id ||
+                    !/^[A-HJ-NP-Z2-9]{6}$/.test(
+                        invitation.roomCode
+                    )
+                ) {
+                    continue;
+                }
+
+                try {
+
+                    const roomSnap = await getDoc(
+                        doc(
+                            db,
+                            "datePlannerRooms",
+                            invitation.roomCode
+                        )
+                    );
+
+                    if (!roomSnap.exists()) {
+                        continue;
+                    }
+
+                    const room = roomSnap.data();
+
+                    if (
+                        room.coupleId !== coupleId ||
+                        room.player1Uid !== partnerUid ||
+                        room.player2Uid !== null ||
+                        room.accessRevoked === true ||
+                        room.selectedDateIds?.length !== 12
+                    ) {
+                        continue;
+                    }
+
+                    invitations.push(invitation);
+
+                } catch (error) {
+
+                    console.error(
+                        "Unable to verify game invitation:",
+                        error
+                    );
+
+                }
+
+            }
+
+            if (
+                listenerVersion !== adventureListenerVersion ||
+                auth.currentUser?.uid !== userUid
+            ) {
+                return;
+            }
+
+            renderGameInvitations(invitations);
+
+        },
+
+        (error) => {
+
+            if (
+                listenerVersion !== adventureListenerVersion
+            ) {
+                return;
+            }
+
+            console.error(
+                "Game invitation listener failed:",
+                error
+            );
+
+            stopGameInvitations();
+
+        }
+
+    );
+
+}
+/* =====================================
+   DISPLAY GAME INVITATIONS
+===================================== */
+
+function renderGameInvitations(invitations) {
+
+    if (!adventureList || !adventureCount) {
+        return;
+    }
+
+    adventureList.innerHTML = "";
+
+    adventureCount.hidden =
+        invitations.length === 0;
+
+    adventureCount.textContent =
+        `${invitations.length} new`;
+
+    if (invitations.length === 0) {
+
+        adventureList.innerHTML = `
+            <div class="adventure-empty">
+
+                <i data-lucide="gamepad-2"></i>
+
+                <p>No adventures in progress.</p>
+
+                <span>
+                    Your next adventure together awaits!
+                </span>
+
+            </div>
+        `;
+
+        window.lucide?.createIcons();
+
+        return;
+    }
+
+    for (const invitation of invitations) {
+
+        const card =
+            document.createElement("div");
+
+        card.className = "adventure-card";
+
+        card.innerHTML = `
+            <div class="adventure-icon">
+                <i data-lucide="calendar-heart"></i>
+            </div>
+
+            <div class="adventure-details">
+
+                <h4>Date Planner</h4>
+
+                <p>Your person is waiting! ♡</p>
+
+            </div>
+        `;
+
+        const joinLink =
+            document.createElement("a");
+
+        joinLink.className =
+            "adventure-join-button";
+
+        joinLink.textContent = "Join Game";
+
+        joinLink.href =
+            "date-planner/?room=" +
+            encodeURIComponent(
+                invitation.roomCode
+            );
+
+        card.appendChild(joinLink);
+
+        adventureList.appendChild(card);
+
+    }
+
+    window.lucide?.createIcons();
+
+}
 
 /* -----------------------------
    DEMO RELATIONSHIP DATA
@@ -302,8 +569,37 @@ async function updatePartnerCard(user) {
 
     showPartnerStatus(data);
 
-  } catch (error) {
+     if (
+    auth.currentUser?.uid === user.uid
+) {
 
+    if (
+        data.connected === true &&
+        typeof data.coupleId === "string" &&
+        typeof data.partnerUid === "string"
+    ) {
+
+        listenForGameInvitations(
+            data.coupleId,
+            user.uid,
+            data.partnerUid
+        );
+
+    } else {
+
+        stopGameInvitations();
+
+    }
+
+}
+     
+  } catch (error) {
+     
+if (auth.currentUser?.uid === user.uid) {
+
+    stopGameInvitations();
+
+}
     console.error(
       'Partner connection status failed:',
       error
@@ -703,7 +999,7 @@ onAuthStateChanged(
   auth,
 
   async user => {
-
+stopGameInvitations();
     if (
       !user ||
       user.isAnonymous
