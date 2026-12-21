@@ -357,6 +357,57 @@ async function createGameInvitation(roomCode) {
 
     });
 }
+/* =====================================
+   UPDATE GAME INVITATION STATUS
+===================================== */
+
+async function updateGameInvitationStatus(
+    roomCode,
+    status
+) {
+
+    const user = await getSignedInUser();
+
+    const verifiedCouple =
+        await getVerifiedCouple(user);
+
+    if (!verifiedCouple) {
+        return;
+    }
+
+    const invitationRef = doc(
+        db,
+        "couples",
+        verifiedCouple.coupleId,
+        "gameInvitations",
+        roomCode
+    );
+
+    const invitationSnap =
+        await getDoc(invitationRef);
+
+    if (!invitationSnap.exists()) {
+        return;
+    }
+
+    const invitation =
+        invitationSnap.data();
+
+    if (
+        invitation.status === status ||
+        invitation.status === "completed"
+    ) {
+        return;
+    }
+
+    await updateDoc(
+        invitationRef,
+        {
+            status: status
+        }
+    );
+
+}
 /* -----------------------------
    GET PRIVATE SURPRISE WINNER
 ----------------------------- */
@@ -2266,6 +2317,28 @@ async function saveDateToCalendar() {
       { merge: true }
     );
 
+    /* MARK GAME INVITATION AS COMPLETED */
+
+if (roomData.coupleId) {
+
+    try {
+
+        await updateGameInvitationStatus(
+            calendarEventRef.id,
+            "completed"
+        );
+
+    } catch (invitationError) {
+
+        console.error(
+            "Unable to complete game invitation:",
+            invitationError
+        );
+
+    }
+
+}
+
     addToCalendarButton.style.display =
       "none";
 
@@ -3705,7 +3778,28 @@ if (roomData.coupleId) {
             }
           );
         }
+        
+/* MARK INVITATION AS IN PROGRESS */
 
+if (roomData.coupleId) {
+
+    try {
+
+        await updateGameInvitationStatus(
+            enteredCode,
+            "in-progress"
+        );
+
+    } catch (invitationError) {
+
+        console.error(
+            "Unable to update game invitation:",
+            invitationError
+        );
+
+    }
+
+}
         await openGame(
           enteredCode,
           "player2"
