@@ -101,9 +101,8 @@ function stopGameInvitations() {
     window.lucide?.createIcons();
 
 }
-
 /* =====================================
-   LISTEN FOR GAME INVITATIONS
+   LISTEN FOR ACTIVE ADVENTURES
 ===================================== */
 
 function listenForGameInvitations(
@@ -117,6 +116,8 @@ function listenForGameInvitations(
     const listenerVersion =
         adventureListenerVersion;
 
+    let snapshotVersion = 0;
+
     const invitationsRef = collection(
         db,
         "couples",
@@ -126,8 +127,10 @@ function listenForGameInvitations(
 
     const invitationsQuery = query(
         invitationsRef,
-        where("invitedUid", "==", userUid),
-        where("status", "==", "pending")
+        where("status", "in", [
+            "pending",
+            "in-progress"
+        ])
     );
 
     unsubscribeGameInvitations = onSnapshot(
@@ -136,6 +139,9 @@ function listenForGameInvitations(
 
         async (snapshot) => {
 
+            const currentSnapshotVersion =
+                ++snapshotVersion;
+
             const invitations = [];
 
             for (const invitationDoc of snapshot.docs) {
@@ -143,10 +149,17 @@ function listenForGameInvitations(
                 const invitation =
                     invitationDoc.data();
 
+                const isCreator =
+                    invitation.createdBy === userUid &&
+                    invitation.invitedUid === partnerUid;
+
+                const isInvited =
+                    invitation.createdBy === partnerUid &&
+                    invitation.invitedUid === userUid;
+
                 if (
                     invitation.gameType !== "date-planner" ||
-                    invitation.createdBy !== partnerUid ||
-                    invitation.invitedUid !== userUid ||
+                    (!isCreator && !isInvited) ||
                     invitation.roomCode !== invitationDoc.id ||
                     !/^[A-HJ-NP-Z2-9]{6}$/.test(
                         invitation.roomCode
@@ -173,20 +186,44 @@ function listenForGameInvitations(
 
                     if (
                         room.coupleId !== coupleId ||
-                        room.player1Uid !== partnerUid ||
-                        room.player2Uid !== null ||
+                        room.player1Uid !== invitation.createdBy ||
+                        (
+                            room.player2Uid !== null &&
+                            room.player2Uid !== invitation.invitedUid
+                        ) ||
                         room.accessRevoked === true ||
                         room.selectedDateIds?.length !== 12
                     ) {
                         continue;
                     }
 
-                    invitations.push(invitation);
+                    if (
+                        invitation.status === "in-progress" &&
+                        room.player2Uid !== invitation.invitedUid
+                    ) {
+                        continue;
+                    }
+
+                    const hasJoined =
+                        room.player2Uid === invitation.invitedUid;
+
+                    invitations.push({
+
+                        ...invitation,
+
+                        isCreator,
+
+                        hasJoined,
+
+                        canResume:
+                            isCreator || hasJoined
+
+                    });
 
                 } catch (error) {
 
                     console.error(
-                        "Unable to verify game invitation:",
+                        "Unable to verify game adventure:",
                         error
                     );
 
@@ -196,6 +233,7 @@ function listenForGameInvitations(
 
             if (
                 listenerVersion !== adventureListenerVersion ||
+                currentSnapshotVersion !== snapshotVersion ||
                 auth.currentUser?.uid !== userUid
             ) {
                 return;
@@ -214,19 +252,27 @@ function listenForGameInvitations(
             }
 
             console.error(
-                "Game invitation listener failed:",
+                "Game adventure listener failed:",
                 error
             );
 
             stopGameInvitations();
+
+            if (adventureList) {
+
+                adventureList.textContent =
+                    "Unable to load adventures. Please refresh.";
+
+            }
 
         }
 
     );
 
 }
+
 /* =====================================
-   DISPLAY GAME INVITATIONS
+   DISPLAY ACTIVE ADVENTURES
 ===================================== */
 
 function renderGameInvitations(invitations) {
@@ -241,7 +287,7 @@ function renderGameInvitations(invitations) {
         invitations.length === 0;
 
     adventureCount.textContent =
-        `${invitations.length} new`;
+        `${invitations.length} active`;
 
     if (invitations.length === 0) {
 
@@ -262,9 +308,31 @@ function renderGameInvitations(invitations) {
         window.lucide?.createIcons();
 
         return;
+
     }
 
     for (const invitation of invitations) {
+
+        const canResume =
+            invitation.canResume === true;
+
+        const hasJoined =
+            invitation.hasJoined === true;
+
+        let adventureMessage =
+            "Your person is waiting! ♡";
+
+        if (hasJoined) {
+
+            adventureMessage =
+                "Adventure in progress ♡";
+
+        } else if (invitation.isCreator) {
+
+            adventureMessage =
+                "Waiting for your person ♡";
+
+        }
 
         const card =
             document.createElement("div");
@@ -273,14 +341,16 @@ function renderGameInvitations(invitations) {
 
         card.innerHTML = `
             <div class="adventure-icon">
+
                 <i data-lucide="calendar-heart"></i>
+
             </div>
 
             <div class="adventure-details">
 
                 <h4>Date Planner</h4>
 
-                <p>Your person is waiting! ♡</p>
+                <p>${adventureMessage}</p>
 
             </div>
         `;
@@ -291,7 +361,10 @@ function renderGameInvitations(invitations) {
         joinLink.className =
             "adventure-join-button";
 
-        joinLink.textContent = "Join Game";
+        joinLink.textContent =
+            canResume
+                ? "Resume Game"
+                : "Join Game";
 
         joinLink.href =
             "date-planner/?room=" +
@@ -308,7 +381,6 @@ function renderGameInvitations(invitations) {
     window.lucide?.createIcons();
 
 }
-
 /* -----------------------------
    DEMO RELATIONSHIP DATA
 ----------------------------- */
