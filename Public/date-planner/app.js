@@ -11,7 +11,8 @@ import {
   getDocs,
   query,
   where,
-  orderBy
+  orderBy,
+  writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import {
@@ -874,103 +875,135 @@ function getMutualMatches(
 }
 
 
-/* -----------------------------
+//* -----------------------------
    LIVE ROOM LISTENER
 ----------------------------- */
 
-function startRoomListener(
-  roomCode
-) {
+function startRoomListener(roomCode) {
 
-  const roomRef =
-    doc(
-      db,
-      "datePlannerRooms",
-      roomCode
-    );
+  const roomRef = doc(
+    db,
+    "datePlannerRooms",
+    roomCode
+  );
 
   if (roomListener) {
+
     roomListener();
   }
 
   roomListener = onSnapshot(
-  roomRef,
 
-  { includeMetadataChanges: true },
+    roomRef,
 
-  (roomSnap) => {
+    { includeMetadataChanges: true },
 
-        if (
-          !roomSnap.exists()
-        ) {
-          return;
-        }
+    (roomSnap) => {
 
-        const roomData =
-          roomSnap.data();
+      if (
+        !roomSnap.exists() ||
+        currentRoomCode !== roomCode
+      ) {
 
-        if (
-          roomData.rankingFinished1 ===
-            true &&
-          roomData.rankingFinished2 ===
-            true
-        ) {
-
-          if (
-  roomSnap.metadata.hasPendingWrites ||
-  roomSnap.metadata.fromCache
-) {
-  return;
-}
-
-showFinalResult(roomData).catch(error => {
-  console.error(
-    "Final result listener error:",
-    error
-  );
-});
-
-          return;
-        }
-
-        if (
-          roomData.player1Finished ===
-            true &&
-          roomData.player2Finished ===
-            true
-        ) {
-
-          const myRankingFinished =
-            currentPlayer ===
-            "player1"
-
-              ? roomData.rankingFinished1
-
-              : roomData.rankingFinished2;
-
-          if (
-            !myRankingFinished &&
-            rankingScreen.style.display ===
-              "none"
-          ) {
-
-            showMatches(
-              roomData
-            );
-          }
-        }
-      },
-
-      (error) => {
-
-        console.error(
-          "Room listener error:",
-          error
-        );
+        return;
       }
-    );
-}
 
+      if (
+        roomSnap.metadata.hasPendingWrites ||
+        roomSnap.metadata.fromCache
+      ) {
+
+        return;
+      }
+
+      const roomData = roomSnap.data();
+
+      /* BOTH PLAYERS FINISHED RANKING */
+
+      if (
+        roomData.rankingFinished1 === true &&
+        roomData.rankingFinished2 === true
+      ) {
+
+        showFinalResult(roomData)
+          .catch(error => {
+
+            console.error(
+              "Final result listener error:",
+              error
+            );
+
+          });
+
+        return;
+      }
+
+      /* BOTH PLAYERS FINISHED YES / NO */
+
+      if (
+        roomData.player1Finished === true &&
+        roomData.player2Finished === true
+      ) {
+
+        const myRankingFinished =
+          currentPlayer === "player1"
+            ? roomData.rankingFinished1 === true
+            : roomData.rankingFinished2 === true;
+
+        /* I HAVE ALREADY SUBMITTED */
+
+        if (myRankingFinished) {
+
+          hideAllScreens();
+
+          rankingScreen.style.display =
+            "block";
+
+          submitRankingButton.style.display =
+            "none";
+
+          rankingList.innerHTML = `
+
+            <div class="match-card">
+
+              <h2>
+                Ranking saved 💕
+              </h2>
+
+              <p>
+                Waiting for your person
+                to finish ranking their
+                favourites.
+              </p>
+
+            </div>
+
+          `;
+
+          return;
+        }
+
+        /* I STILL NEED TO RANK */
+
+        if (
+          rankingScreen.style.display === "none" &&
+          results.style.display === "none"
+        ) {
+
+          showMatches(roomData);
+        }
+      }
+    },
+
+    error => {
+
+      console.error(
+        "Room listener error:",
+        error
+      );
+    }
+  );
+}
 
 /* -----------------------------
    SAVE YES / NO
@@ -1306,9 +1339,9 @@ submitRankingButton
               index + 1;
           }
         );
-
+        
 /* ---------------------------------
-   SAVE PRIVATE SURPRISE RANKINGS
+   VERIFY PLAYER IDENTITY
 --------------------------------- */
 
 const currentUser =
@@ -1338,6 +1371,27 @@ const rankingRoomSnap = await getDoc(
   doc(db, "datePlannerRooms", currentRoomCode)
 );
 
+const roomRef =
+  doc(
+    db,
+    "datePlannerRooms",
+    currentRoomCode
+  );
+
+const rankingField =
+  currentPlayer === "player1"
+    ? "player1Rankings"
+    : "player2Rankings";
+
+const finishedField =
+  currentPlayer === "player1"
+    ? "rankingFinished1"
+    : "rankingFinished2";
+
+      /* ---------------------------------
+   SAVE RANKING COMPLETION
+--------------------------------- */
+
 if (
   rankingRoomSnap.data()?.revealMode === "surprise"
 ) {
@@ -1350,7 +1404,11 @@ if (
     currentUser.uid
   );
 
-  await setDoc(
+  const batch = writeBatch(db);
+
+  // Save private rankings.
+
+  batch.set(
     privateRankingRef,
     {
       rankings,
@@ -1358,48 +1416,18 @@ if (
     }
   );
 
-}
+  // Save completion status.
 
-        const roomRef =
-          doc(
-            db,
-            "datePlannerRooms",
-            currentRoomCode
-          );
-
-        const rankingField =
-          currentPlayer ===
-          "player1"
-
-            ? "player1Rankings"
-
-            : "player2Rankings";
-
-        const finishedField =
-          currentPlayer ===
-          "player1"
-
-            ? "rankingFinished1"
-
-            : "rankingFinished2";
-
-        /* ---------------------------------
-   SAVE RANKING COMPLETION
---------------------------------- */
-
-if (
-  rankingRoomSnap.data()?.revealMode === "surprise"
-) {
-
-  // Surprise Mode:
-  // Only share the completion status.
-
-  await updateDoc(
+  batch.update(
     roomRef,
     {
       [finishedField]: true
     }
   );
+
+  // Commit both changes together.
+
+  await batch.commit();
 
 } else {
 
@@ -1415,7 +1443,6 @@ if (
   );
 
 }
-
         rankingList.innerHTML = `
           <div class="match-card">
 
@@ -3086,7 +3113,6 @@ if (privateResult.status === "tie") {
   );
 }
 
-
 /* -----------------------------
    CHECK IF BOTH FINISHED
 ----------------------------- */
@@ -3115,65 +3141,11 @@ async function checkForMatches() {
   const roomData =
     roomSnap.data();
 
-  if (
-    roomData.player1Finished ===
-      true &&
-    roomData.player2Finished ===
-      true
-  ) {
-
-    showMatches(
-      roomData
-    );
-
-    return true;
-  }
-
-  return false;
-}
-
-
-/* -----------------------------
-   FINISH YES / NO ROUND
------------------------------ */
-
-async function finishPlayer() {
-
-  const roomRef =
-    doc(
-      db,
-      "datePlannerRooms",
-      currentRoomCode
-    );
-
-  const finishedField =
-    currentPlayer ===
-    "player1"
-
-      ? "player1Finished"
-
-      : "player2Finished";
-
-  await updateDoc(
-    roomRef,
-    {
-      [finishedField]:
-        true
-    }
+  return (
+    roomData.player1Finished === true &&
+    roomData.player2Finished === true
   );
-
-  const bothFinished =
-    await checkForMatches();
-
-  if (
-    !bothFinished
-  ) {
-
-    showWaitingScreen();
-  }
 }
-
-
 /* -----------------------------
    YES / NO CHOICE
 ----------------------------- */
