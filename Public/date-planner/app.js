@@ -874,8 +874,7 @@ function getMutualMatches(
   );
 }
 
-
-//* -----------------------------
+/* -----------------------------
    LIVE ROOM LISTENER
 ----------------------------- */
 
@@ -1044,7 +1043,38 @@ async function saveChoice(
   );
 }
 
+/* -----------------------------
+   FINISH YES / NO ROUND
+----------------------------- */
 
+async function finishPlayer() {
+
+  const roomRef =
+    doc(
+      db,
+      "datePlannerRooms",
+      currentRoomCode
+    );
+
+  const finishedField =
+    currentPlayer === "player1"
+      ? "player1Finished"
+      : "player2Finished";
+
+  /* SHOW WAITING SCREEN */
+
+  showWaitingScreen();
+
+  /* SAVE PLAYER COMPLETION */
+
+  await updateDoc(
+    roomRef,
+    {
+      [finishedField]: true
+    }
+  );
+
+}
 /* -----------------------------
    WAITING SCREEN
 ----------------------------- */
@@ -1158,6 +1188,52 @@ function startRanking() {
 
   rankingOrder =
     [...mutualMatches];
+
+  /* RESTORE SAVED RANKING DRAFT */
+
+  const userUid = auth.currentUser?.uid;
+
+  if (userUid && currentRoomCode) {
+
+    const draftKey =
+      `midvanilla-ranking-${userUid}-${currentRoomCode}`;
+
+    try {
+
+      const savedDraft = JSON.parse(
+        localStorage.getItem(draftKey)
+      );
+
+      if (
+        Array.isArray(savedDraft) &&
+        savedDraft.length === mutualMatches.length
+      ) {
+
+        const restoredOrder = savedDraft.map(
+          id => mutualMatches.find(
+            idea => String(idea.id) === id
+          )
+        );
+
+        if (
+          restoredOrder.every(Boolean) &&
+          new Set(savedDraft).size === mutualMatches.length
+        ) {
+
+          rankingOrder = restoredOrder;
+
+        }
+      }
+
+    } catch (error) {
+
+      console.warn(
+        "Unable to restore ranking draft:",
+        error
+      );
+
+    }
+  }
 
   hideAllScreens();
 
@@ -1293,8 +1369,7 @@ function moveRanking(
 
   if (
     newIndex < 0 ||
-    newIndex >=
-      rankingOrder.length
+    newIndex >= rankingOrder.length
   ) {
 
     return;
@@ -1309,10 +1384,39 @@ function moveRanking(
   rankingOrder[newIndex] =
     temp;
 
+  /* SAVE RANKING DRAFT */
+
+  const userUid =
+    auth.currentUser?.uid;
+
+  if (userUid && currentRoomCode) {
+
+    const draftKey =
+      `midvanilla-ranking-${userUid}-${currentRoomCode}`;
+
+    try {
+
+      localStorage.setItem(
+        draftKey,
+        JSON.stringify(
+          rankingOrder.map(
+            idea => String(idea.id)
+          )
+        )
+      );
+
+    } catch (error) {
+
+      console.warn(
+        "Unable to save ranking draft:",
+        error
+      );
+
+    }
+  }
+
   renderRankingList();
 }
-
-
 /* -----------------------------
    SUBMIT RANKING
 ----------------------------- */
@@ -1434,7 +1538,7 @@ if (
   // Shared Mode:
   // Keep the existing ranking system.
 
-  await updateDoc(
+   await updateDoc(
     roomRef,
     {
       [rankingField]: rankings,
@@ -1443,27 +1547,28 @@ if (
   );
 
 }
-        rankingList.innerHTML = `
-          <div class="match-card">
 
-            <h2>
-              Ranking saved 💕
-            </h2>
+/* ---------------------------------
+   CLEAR SAVED RANKING DRAFT
+--------------------------------- */
 
-            <p>
-              Waiting for your person
-              to finish ranking their
-              favourites.
-            </p>
+try {
 
-          </div>
-        `;
+  const draftKey =
+    `midvanilla-ranking-${currentUser.uid}-${roomRef.id}`;
 
-        submitRankingButton.style.display =
-          "none";
+  localStorage.removeItem(draftKey);
+
+} catch (storageError) {
+
+  console.warn(
+    "Unable to clear ranking draft:",
+    storageError
+  );
+
+}
 
       } catch (error) {
-
         console.error(
           "Error saving ranking:",
           error
