@@ -147,6 +147,35 @@ const noButton =
 const matchList =
   document.getElementById("matchList");
 
+/* ==========================================
+   ADVENTURE COMPLETE ELEMENTS
+========================================== */
+
+const adventureCompleteScreen =
+  document.getElementById(
+    "adventureCompleteScreen"
+  );
+
+const completedAdventureDate =
+  document.getElementById(
+    "completedAdventureDate"
+  );
+
+const completedAdventureTime =
+  document.getElementById(
+    "completedAdventureTime"
+  );
+
+const viewOurCalendarButton =
+  document.getElementById(
+    "viewOurCalendarButton"
+  );
+
+const backToDashboardButton =
+  document.getElementById(
+    "backToDashboardButton"
+  );
+
 
 /* -----------------------------
    SCHEDULING ELEMENTS
@@ -221,6 +250,15 @@ let currentConciergeRoomData =
 let currentConciergeWinningIdea =
   null;
 
+/* -----------------------------
+   CALENDAR COMPLETION STATE
+----------------------------- */
+
+let calendarCompletionListener =
+  null;
+
+let completedAdventureRoomCode =
+  null;
 
 /* -----------------------------
    FIREBASE AUTH
@@ -607,7 +645,6 @@ function loadSelectedDates(
       .filter(Boolean);
 }
 
-
 /* -----------------------------
    SCREEN HELPERS
 ----------------------------- */
@@ -645,10 +682,11 @@ function hideAllScreens() {
     "none";
 
   conciergeScreen.style.display =
-  "none";
+    "none";
+
+  adventureCompleteScreen.style.display =
+    "none";
 }
-
-
 /* -----------------------------
    ROOM CODE
 ----------------------------- */
@@ -874,6 +912,173 @@ function getMutualMatches(
   );
 }
 
+/* ==========================================
+   CALENDAR COMPLETION LISTENER
+========================================== */
+
+function stopCalendarCompletionListener() {
+
+  if (calendarCompletionListener) {
+
+    calendarCompletionListener();
+
+    calendarCompletionListener =
+      null;
+  }
+}
+
+
+function startCalendarCompletionListener(
+  roomCode,
+  roomData
+) {
+
+  stopCalendarCompletionListener();
+
+  const userUid =
+    auth.currentUser?.uid;
+
+  if (
+    !userUid ||
+    !roomData.player1Uid ||
+    !roomData.player2Uid
+  ) {
+    return;
+  }
+
+  const participantUids = [
+    roomData.player1Uid,
+    roomData.player2Uid
+  ];
+
+  if (!participantUids.includes(userUid)) {
+    return;
+  }
+
+  const calendarEventRef = doc(
+    db,
+    "calendarEvents",
+    roomCode
+  );
+
+  calendarCompletionListener =
+    onSnapshot(
+
+      calendarEventRef,
+
+      {
+        includeMetadataChanges: true
+      },
+
+      (eventSnap) => {
+
+        /* VERIFY CURRENT ADVENTURE */
+
+        if (
+          currentRoomCode !== roomCode ||
+          auth.currentUser?.uid !== userUid
+        ) {
+          return;
+        }
+
+        /* REQUIRE FIREBASE CONFIRMATION */
+
+        if (
+          eventSnap.metadata.hasPendingWrites ||
+          eventSnap.metadata.fromCache
+        ) {
+          return;
+        }
+
+        if (!eventSnap.exists()) {
+          return;
+        }
+
+        const calendarData =
+          eventSnap.data();
+
+        /* VERIFY CALENDAR EVENT */
+
+        if (
+          calendarData.roomCode !== roomCode ||
+          calendarData.source !== "date-concierge" ||
+          calendarData.status !== "scheduled" ||
+          calendarData.player1Uid !== roomData.player1Uid ||
+          calendarData.player2Uid !== roomData.player2Uid ||
+          !Array.isArray(calendarData.participantUids) ||
+          calendarData.participantUids.length !== 2 ||
+          !participantUids.every(
+            uid => calendarData.participantUids.includes(uid)
+          ) ||
+          !calendarData.date ||
+          !calendarData.time
+        ) {
+          return;
+        }
+
+        const scheduledDate =
+          new Date(
+            `${calendarData.date}T${calendarData.time}`
+          );
+
+        if (
+          Number.isNaN(scheduledDate.getTime())
+        ) {
+          return;
+        }
+
+        /* PREVENT REPEATED COMPLETION */
+
+        if (
+          completedAdventureRoomCode === roomCode
+        ) {
+          return;
+        }
+
+        /* CONFIRM ADVENTURE COMPLETE */
+
+completedAdventureRoomCode =
+  roomCode;
+
+showAdventureComplete(
+  calendarData
+);
+
+
+/* RECONCILE GAME INVITATION */
+
+if (
+  roomData.coupleId &&
+  userUid === roomData.player1Uid &&
+  auth.currentUser?.uid === userUid
+) {
+
+  updateGameInvitationStatus(
+    roomCode,
+    "completed"
+  ).catch(error => {
+
+    console.error(
+      "Unable to reconcile completed invitation:",
+      error
+    );
+
+  });
+
+}
+      },
+
+      (error) => {
+
+        console.error(
+          "Calendar completion listener error:",
+          error
+        );
+
+      }
+    );
+}
+
 /* -----------------------------
    LIVE ROOM LISTENER
 ----------------------------- */
@@ -886,10 +1091,21 @@ function startRoomListener(roomCode) {
     roomCode
   );
 
+  /* STOP PREVIOUS LISTENERS */
+
   if (roomListener) {
 
     roomListener();
   }
+
+  stopCalendarCompletionListener();
+
+  completedAdventureRoomCode =
+    null;
+
+  let calendarListenerStarted =
+    false;
+
 
   roomListener = onSnapshot(
 
@@ -917,6 +1133,36 @@ function startRoomListener(roomCode) {
 
       const roomData = roomSnap.data();
 
+
+      /* START CALENDAR COMPLETION LISTENER */
+
+      if (
+        !calendarListenerStarted &&
+        roomData.player1Uid &&
+        roomData.player2Uid
+      ) {
+
+        startCalendarCompletionListener(
+          roomCode,
+          roomData
+        );
+
+        calendarListenerStarted =
+          true;
+      }
+
+
+      /* PROTECT COMPLETED ADVENTURE SCREEN */
+
+      if (
+        completedAdventureRoomCode ===
+        roomCode
+      ) {
+
+        return;
+      }
+
+
       /* BOTH PLAYERS FINISHED RANKING */
 
       if (
@@ -937,6 +1183,7 @@ function startRoomListener(roomCode) {
         return;
       }
 
+
       /* BOTH PLAYERS FINISHED YES / NO */
 
       if (
@@ -948,6 +1195,7 @@ function startRoomListener(roomCode) {
           currentPlayer === "player1"
             ? roomData.rankingFinished1 === true
             : roomData.rankingFinished2 === true;
+
 
         /* I HAVE ALREADY SUBMITTED */
 
@@ -982,6 +1230,7 @@ function startRoomListener(roomCode) {
           return;
         }
 
+
         /* I STILL NEED TO RANK */
 
         if (
@@ -1003,7 +1252,6 @@ function startRoomListener(roomCode) {
     }
   );
 }
-
 /* -----------------------------
    SAVE YES / NO
 ----------------------------- */
@@ -2250,17 +2498,85 @@ if (finalScheduleBox) {
   );
 }
 
+/* ==========================================
+   SHOW ADVENTURE COMPLETE
+========================================== */
+
+function showAdventureComplete(
+  calendarData
+) {
+
+  const date =
+    new Date(
+      `${calendarData.date}T${calendarData.time}`
+    );
+
+  if (Number.isNaN(date.getTime())) {
+
+    console.error(
+      "Invalid completed adventure schedule."
+    );
+
+    return;
+  }
+
+  /* STOP OLDER FINAL RESULT REQUESTS */
+
+  finalResultRequestId++;
+
+  /* DISPLAY COMPLETION SCREEN */
+
+  hideAllScreens();
+
+  adventureCompleteScreen.style.display =
+    "block";
+
+  /* DISPLAY SCHEDULED DATE */
+
+  completedAdventureDate.textContent =
+    date.toLocaleDateString(
+      "en-US",
+      {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric"
+      }
+    );
+
+  /* DISPLAY SCHEDULED TIME */
+
+  completedAdventureTime.textContent =
+    date.toLocaleTimeString(
+      "en-US",
+      {
+        hour: "numeric",
+        minute: "2-digit"
+      }
+    );
+}
+
 /* -----------------------------
    DATE CONCIERGE
 ----------------------------- */
-
 function showConcierge(
   roomData,
   winningIdea
 ) {
 
-  hideAllScreens();
+  /* PROTECT COMPLETED ADVENTURE */
 
+  if (
+    !currentRoomCode ||
+    completedAdventureRoomCode ===
+      currentRoomCode
+  ) {
+
+    return;
+  }
+
+  hideAllScreens();
+  
   conciergeScreen.style.display =
     "block";
 
@@ -2449,28 +2765,6 @@ async function saveDateToCalendar() {
       { merge: true }
     );
 
-    /* MARK GAME INVITATION AS COMPLETED */
-
-if (roomData.coupleId) {
-
-    try {
-
-        await updateGameInvitationStatus(
-            calendarEventRef.id,
-            "completed"
-        );
-
-    } catch (invitationError) {
-
-        console.error(
-            "Unable to complete game invitation:",
-            invitationError
-        );
-
-    }
-
-}
-
     addToCalendarButton.style.display =
       "none";
 
@@ -2518,11 +2812,21 @@ async function showFinalResult(
   roomData
 ) {
 
+  /* PROTECT COMPLETED ADVENTURE */
+
+  if (
+    !currentRoomCode ||
+    completedAdventureRoomCode ===
+      currentRoomCode
+  ) {
+
+    return;
+  }
+
   const requestId = ++finalResultRequestId;
   const resultRoomCode = currentRoomCode;
 
   hideAllScreens();
-
   /* CONTROL FINAL SCHEDULING VISIBILITY */
 
 const finalScheduleBox =
@@ -2753,11 +3057,21 @@ if (privateResult.status === "tie") {
       "click",
       async () => {
 
-        const tieButtons =
-          winningDate.querySelectorAll(
-            ".choose-tie-winner"
-          );
+       /* VERIFY ACTIVE ADVENTURE */
 
+if (
+  resultRoomCode !== currentRoomCode ||
+  completedAdventureRoomCode === resultRoomCode ||
+  requestId !== finalResultRequestId
+) {
+
+  return;
+}
+
+const tieButtons =
+  winningDate.querySelectorAll(
+    ".choose-tie-winner"
+  );
         try {
 
           tieButtons.forEach(button => {
@@ -2783,17 +3097,40 @@ if (privateResult.status === "tie") {
 
           /* REFRESH THE RESULT */
 
-          const latestRoom = await getDoc(
-            doc(
-              db,
-              "datePlannerRooms",
-              currentRoomCode
-            )
-          );
+        /* PROTECT AGAINST OLD ADVENTURE REQUESTS */
 
-          await showFinalResult(
-            latestRoom.data()
-          );
+if (
+  resultRoomCode !== currentRoomCode ||
+  completedAdventureRoomCode === resultRoomCode
+) {
+
+  return;
+}
+
+/* REFRESH THE CORRECT ROOM */
+
+const latestRoom = await getDoc(
+  doc(
+    db,
+    "datePlannerRooms",
+    resultRoomCode
+  )
+);
+
+/* VERIFY ADVENTURE IS STILL ACTIVE */
+
+if (
+  resultRoomCode !== currentRoomCode ||
+  completedAdventureRoomCode === resultRoomCode ||
+  !latestRoom.exists()
+) {
+
+  return;
+}
+
+await showFinalResult(
+  latestRoom.data()
+);
 
         } catch (error) {
 
@@ -3117,8 +3454,7 @@ if (privateResult.status === "tie") {
     return;
   }
 
-
-  /* PLAYER 1 BREAKS TIE */
+/* PLAYER 1 BREAKS TIE */
 
   finalResult.style.display =
     "block";
@@ -3170,6 +3506,17 @@ if (privateResult.status === "tie") {
         "click",
         async () => {
 
+          /* VERIFY ACTIVE ADVENTURE */
+
+          if (
+            resultRoomCode !== currentRoomCode ||
+            completedAdventureRoomCode === resultRoomCode ||
+            requestId !== finalResultRequestId
+          ) {
+
+            return;
+          }
+
           try {
 
             chooseButton.disabled =
@@ -3179,7 +3526,7 @@ if (privateResult.status === "tie") {
               doc(
                 db,
                 "datePlannerRooms",
-                currentRoomCode
+                resultRoomCode
               );
 
             await updateDoc(
