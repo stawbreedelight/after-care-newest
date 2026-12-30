@@ -2556,6 +2556,36 @@ function showAdventureComplete(
     );
 }
 
+/* ==========================================
+   ADVENTURE COMPLETE NAVIGATION
+========================================== */
+
+/* VIEW OUR CALENDAR */
+
+viewOurCalendarButton.addEventListener(
+  "click",
+  () => {
+
+    window.location.href =
+      "/dashboard.html#ourCalendar";
+
+  }
+);
+
+
+/* BACK TO DASHBOARD */
+
+backToDashboardButton.addEventListener(
+  "click",
+  () => {
+
+    window.location.href =
+      "/dashboard.html";
+
+  }
+);
+
+
 /* -----------------------------
    DATE CONCIERGE
 ----------------------------- */
@@ -2626,29 +2656,64 @@ function showConcierge(
 }
 
 
-/* -----------------------------
+/* ==========================================
+   CALENDAR SAVE PROTECTION
+========================================== */
+
+let calendarSaveInProgress = false;
+
+
+/* ==========================================
    SAVE DATE TO CALENDAR
    PRIVATE SURPRISE SUPPORT
------------------------------ */
+========================================== */
 
 async function saveDateToCalendar() {
 
-  if (
-    !currentConciergeRoomData ||
-    !currentConciergeWinningIdea
-  ) {
-    alert("We couldn't find the date information.");
+  /* PREVENT DUPLICATE SAVES */
+
+  if (calendarSaveInProgress) {
     return;
   }
 
+
+  /* CAPTURE ACTIVE ADVENTURE */
+
+  const roomCode = currentRoomCode;
+
+  const userUid = auth.currentUser?.uid;
+
   const roomData = currentConciergeRoomData;
+
   const winningIdea = currentConciergeWinningIdea;
+
+
+  /* PROTECT COMPLETED ADVENTURES */
+
+  if (
+    !roomCode ||
+    completedAdventureRoomCode === roomCode
+  ) {
+    return;
+  }
+
+
+  /* VALIDATE DATE INFORMATION */
+
+  if (!roomData || !winningIdea) {
+
+    alert("We couldn't find the date information.");
+
+    return;
+  }
 
   if (
     !roomData.finalScheduledDate ||
     !roomData.finalScheduledTime
   ) {
+
     alert("The date needs to be scheduled first.");
+
     return;
   }
 
@@ -2656,58 +2721,131 @@ async function saveDateToCalendar() {
     !roomData.player1Uid ||
     !roomData.player2Uid
   ) {
+
     alert("Both players must join before saving.");
+
     return;
   }
+
+
+  /* VERIFY PLAYER PERMISSION */
+
+  if (
+    !userUid ||
+    userUid !== roomData.player1Uid
+  ) {
+
+    alert("Only the date planner can add this date.");
+
+    return;
+  }
+
+
+  /* IDENTIFY REVEAL MODE */
 
   const isSurprise =
     roomData.revealMode === "surprise";
 
-  if (
-    !auth.currentUser ||
-    auth.currentUser.uid !== roomData.player1Uid
-  ) {
-    alert("Only the date planner can add this date.");
-    return;
-  }
+
+  /* LOCK CALENDAR SAVING */
+
+  calendarSaveInProgress = true;
+
+  addToCalendarButton.disabled = true;
+
 
   try {
-
-    addToCalendarButton.disabled = true;
 
     const calendarEventRef = doc(
       db,
       "calendarEvents",
-      currentRoomCode
+      roomCode
     );
 
+
+    /* CHECK FOR EXISTING CALENDAR EVENT */
+
     const existingEvent =
-      await getDoc(calendarEventRef);
+      await getDocFromServer(calendarEventRef);
+
+
+    /* VERIFY ACTIVE ADVENTURE */
+
+    if (
+      currentRoomCode !== roomCode ||
+      auth.currentUser?.uid !== userUid ||
+      completedAdventureRoomCode === roomCode
+    ) {
+      return;
+    }
+
+
+    /* PREVENT OVERWRITING SAVED EVENTS */
+
+    if (existingEvent.exists()) {
+
+      const savedEvent = existingEvent.data();
+
+      if (
+        savedEvent.roomCode === roomCode &&
+        savedEvent.source === "date-concierge" &&
+        savedEvent.status === "scheduled" &&
+        savedEvent.player1Uid === roomData.player1Uid &&
+        savedEvent.player2Uid === roomData.player2Uid &&
+        Array.isArray(savedEvent.participantUids) &&
+        savedEvent.participantUids.length === 2 &&
+        savedEvent.participantUids.includes(roomData.player1Uid) &&
+        savedEvent.participantUids.includes(roomData.player2Uid) &&
+        savedEvent.date &&
+        savedEvent.time &&
+        !Number.isNaN(
+          new Date(
+            `${savedEvent.date}T${savedEvent.time}`
+          ).getTime()
+        )
+      ) {
+
+        /* COMPLETION LISTENER HANDLES RECOVERY */
+
+        return;
+      }
+
+      throw new Error(
+        "An existing calendar event needs to be reviewed."
+      );
+    }
+
+
+    /* PARTICIPANTS */
 
     const participantUids = [
       roomData.player1Uid,
       roomData.player2Uid
     ];
 
-    /* ---------------------------------
+
+    /* ==========================================
        SAVE REAL DETAILS PRIVATELY FIRST
-    --------------------------------- */
+    ========================================== */
 
     if (isSurprise) {
 
       const secretDateRef = doc(
         db,
         "datePlannerSecrets",
-        currentRoomCode
+        roomCode
       );
 
       await setDoc(
         secretDateRef,
         {
           dateIdeaId: String(winningIdea.id),
+
           title: winningIdea.title,
+
           description:
             winningIdea.description || "",
+
           updatedAt: serverTimestamp()
         },
         { merge: true }
@@ -2715,13 +2853,25 @@ async function saveDateToCalendar() {
 
     }
 
-    /* ---------------------------------
+
+    /* VERIFY ADVENTURE BEFORE CALENDAR WRITE */
+
+    if (
+      currentRoomCode !== roomCode ||
+      auth.currentUser?.uid !== userUid ||
+      completedAdventureRoomCode === roomCode
+    ) {
+      return;
+    }
+
+
+    /* ==========================================
        SHARED CALENDAR INFORMATION
-    --------------------------------- */
+    ========================================== */
 
     const calendarData = {
 
-      roomCode: currentRoomCode,
+      roomCode: roomCode,
 
       source: "date-concierge",
 
@@ -2751,13 +2901,13 @@ async function saveDateToCalendar() {
 
       participantUids,
 
+      createdAt: serverTimestamp(),
+
       updatedAt: serverTimestamp()
     };
 
-    if (!existingEvent.exists()) {
-      calendarData.createdAt =
-        serverTimestamp();
-    }
+
+    /* SAVE CALENDAR EVENT */
 
     await setDoc(
       calendarEventRef,
@@ -2765,11 +2915,10 @@ async function saveDateToCalendar() {
       { merge: true }
     );
 
-    addToCalendarButton.style.display =
-      "none";
 
-    calendarSaveMessage.style.display =
-      "block";
+    /* ==========================================
+       COMPLETION HANDLED BY LIVE LISTENER
+    ========================================== */
 
   } catch (error) {
 
@@ -2778,17 +2927,42 @@ async function saveDateToCalendar() {
       error
     );
 
-    alert(
-      "Calendar error:\n" +
-      (error.code || "unknown") +
-      "\n" +
-      error.message
-    );
+    if (
+      currentRoomCode === roomCode &&
+      auth.currentUser?.uid === userUid &&
+      completedAdventureRoomCode !== roomCode
+    ) {
 
-    addToCalendarButton.disabled =
-      false;
+      alert(
+        "Calendar error:\n" +
+        (error.code || "unknown") +
+        "\n" +
+        error.message
+      );
+
+    }
+
+  } finally {
+
+    /* RELEASE SAVE LOCK */
+
+    calendarSaveInProgress = false;
+
+    if (
+      currentRoomCode === roomCode &&
+      auth.currentUser?.uid === userUid &&
+      completedAdventureRoomCode !== roomCode
+    ) {
+
+      addToCalendarButton.disabled =
+  calendarSaveInProgress;
+
+    }
+
   }
+
 }
+
 /* -----------------------------
    ADD TO CALENDAR BUTTON
 ----------------------------- */
