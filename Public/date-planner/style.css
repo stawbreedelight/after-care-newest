@@ -1459,4 +1459,139 @@ button:disabled {
 
     margin-top: 10px;
   }
+
+   
+}
+/* ==========================================
+   ADVENTURE COMPLETE SCREEN
+========================================== */
+
+#adventureCompleteScreen {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 30px 0;
+    text-align: center;
+}
+
+
+/* COMPLETION ICON */
+
+.adventure-complete-icon {
+    width: 100px;
+    height: 100px;
+
+    margin: 0 auto 25px;
+
+    background: #E3EBD4;
+    border: 2px solid #C5D3AE;
+    border-radius: 50%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.adventure-complete-icon span {
+    font-size: 65px;
+    line-height: 1;
+    color: #83468E;
+}
+
+
+/* COMPLETION HEADER */
+
+.adventure-complete-header h1 {
+    color: #83468E;
+    font-size: 30px;
+    margin: 0 0 15px;
+}
+
+.adventure-complete-header p {
+    max-width: 340px;
+    margin: 0 auto 30px;
+    font-size: 16px;
+    line-height: 1.6;
+    color: #74685F;
+}
+
+
+/* COMPLETED DATE CARD */
+
+.adventure-complete-card {
+    background: #FFFCF6;
+
+    border: 1px solid #DED8CA;
+    border-radius: 20px;
+
+    padding: 25px 20px;
+    margin: 0 auto 25px;
+
+    box-shadow: 0 4px 15px
+        rgba(80, 60, 40, 0.06);
+}
+
+.adventure-calendar-icon {
+    font-size: 32px;
+    margin-bottom: 10px;
+}
+
+.adventure-complete-card h2 {
+    font-size: 20px;
+    color: #627B4C;
+    margin: 0 0 18px;
+}
+
+#completedAdventureDate {
+    font-size: 22px;
+    font-weight: 600;
+    color: #83468E;
+    margin: 0 0 8px;
+}
+
+#completedAdventureTime {
+    font-size: 18px;
+    color: #74685F;
+    margin: 0 0 18px;
+}
+
+.adventure-complete-caption {
+    font-size: 13px;
+    color: #74685F;
+    margin: 0;
+}
+
+
+/* COMPLETION BUTTONS */
+
+.adventure-complete-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#adventureCompleteScreen button {
+    width: 100%;
+    margin: 0;
+    padding: 15px 20px;
+
+    border-radius: 12px;
+
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+#viewOurCalendarButton {
+    background: #83468E;
+    color: #FFFFFF;
+    border: 1px solid #83468E;
+}
+
+#backToDashboardButton {
+    background: transparent;
+    color: #83468E;
+    border: 1px solid #83468E;
 }
