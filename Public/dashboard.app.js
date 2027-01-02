@@ -7,8 +7,7 @@
    FIREBASE AUTHENTICATION
 ----------------------------- */
 
-import { auth, db } from './date-planner/firebase-config.js';
-
+import { auth, db } from './date-planner/firebase-config.∂
 import {
     onAuthStateChanged,
     signOut
@@ -1054,7 +1053,77 @@ function setupNavigation() {
   );
 
 }
+/* ==========================================
+   RESTORE DASHBOARD HASH NAVIGATION
+========================================== */
 
+function restoreDashboardNavigation() {
+
+  const hash = window.location.hash;
+
+  if (!hash || hash === "#") {
+    return;
+  }
+
+  const target = document.getElementById(
+    hash.slice(1)
+  );
+
+  if (!target) {
+    return;
+  }
+
+  /* UPDATE ACTIVE NAVIGATION TAB */
+
+  const nav = document.querySelector(
+    ".pill-navigation"
+  );
+
+  if (nav) {
+
+    nav.querySelectorAll(".pill-tab")
+      .forEach(tab => {
+
+        const active =
+          tab.getAttribute("href") === hash;
+
+        tab.classList.toggle(
+          "active",
+          active
+        );
+
+        if (active) {
+
+          tab.setAttribute(
+            "aria-current",
+            "page"
+          );
+
+        } else {
+
+          tab.removeAttribute(
+            "aria-current"
+          );
+
+        }
+
+      });
+
+  }
+
+
+  /* SCROLL AFTER DASHBOARD IS VISIBLE */
+
+  requestAnimationFrame(() => {
+
+    target.scrollIntoView({
+      behavior: "auto",
+      block: "start"
+    });
+
+  });
+
+}
 
 /* -----------------------------
    INITIALIZE NAVIGATION
@@ -1107,12 +1176,16 @@ stopGameInvitations();
       }
 
       if (dashboard) {
-        dashboard.hidden = false;
-      }
+  dashboard.hidden = false;
+}
 
-      if (loadingMessage) {
-        loadingMessage.hidden = true;
-      }
+if (loadingMessage) {
+  loadingMessage.hidden = true;
+}
+
+/* RESTORE REQUESTED DASHBOARD SECTION */
+
+restoreDashboardNavigation();
 
     } catch (error) {
 
