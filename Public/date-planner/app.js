@@ -2361,18 +2361,57 @@ if (finalScheduleBox) {
 
   return;
 }
-  dateInput.disabled =
-    false;
 
-  timeInput.disabled =
-    false;
 
-  saveButton.disabled =
-    false;
+  /* RESTORE SCHEDULING FORM */
+
+  dateInput.style.display = "";
+
+  timeInput.style.display = "";
+
+  saveButton.style.display = "";
+
+
+  const activeScheduleBox =
+    dateInput.closest(".schedule-box");
+
+  if (activeScheduleBox) {
+
+    activeScheduleBox
+      .querySelectorAll("label")
+      .forEach(label => {
+
+        label.style.display = "";
+
+      });
+
+    const heading =
+      activeScheduleBox.querySelector("h2");
+
+    const introText =
+      activeScheduleBox.querySelector(":scope > p");
+
+    if (heading) {
+      heading.style.display = "";
+    }
+
+    if (introText) {
+      introText.style.display = "";
+    }
+
+  }
+
+
+  /* ENABLE SCHEDULING CONTROLS */
+
+  dateInput.disabled = false;
+
+  timeInput.disabled = false;
+
+  saveButton.disabled = false;
 
 
   /* I HAVEN'T SAVED YET */
-
   if (
     !myDate ||
     !myTime
