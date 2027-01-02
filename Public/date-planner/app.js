@@ -1,9 +1,14 @@
+/* ==========================================
+   FIREBASE IMPORTS
+========================================== */
+
 import { db, auth } from "./firebase-config.js";
 
 import {
   doc,
   setDoc,
   getDoc,
+  getDocFromServer,
   updateDoc,
   serverTimestamp,
   onSnapshot,
@@ -18,7 +23,6 @@ import {
 import {
   signInAnonymously
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
 
 /* -----------------------------
    PAGE ELEMENTS
@@ -773,64 +777,103 @@ function showFilterScreen() {
 }
 
 
-/* -----------------------------
+/* ==========================================
    OPEN GAME
------------------------------ */
+   SAVED PROGRESS RECOVERY
+========================================== */
 
 async function openGame(
   roomCode,
   player
 ) {
 
-  currentRoomCode =
-    roomCode;
+  /* STOP PREVIOUS ADVENTURE LISTENERS */
 
-  currentPlayer =
-    player;
+  if (roomListener) {
 
-  currentDateIndex =
-    0;
+    roomListener();
 
-  if (
-    allDateIdeas.length === 0
-  ) {
+    roomListener = null;
+  }
+
+  stopCalendarCompletionListener();
+
+  finalResultRequestId++;
+
+  completedAdventureRoomCode = null;
+
+  currentConciergeRoomData = null;
+
+  currentConciergeWinningIdea = null;
+
+
+  /* SET ACTIVE ADVENTURE */
+
+  currentRoomCode = roomCode;
+
+  currentPlayer = player;
+
+  currentDateIndex = 0;
+
+
+  /* LOAD DATE LIBRARY */
+
+  if (allDateIdeas.length === 0) {
 
     await loadAllDateIdeas();
   }
 
-  const roomRef =
-    doc(
-      db,
-      "datePlannerRooms",
-      roomCode
-    );
+
+  /* LOAD SAVED ROOM */
+
+  const roomRef = doc(
+    db,
+    "datePlannerRooms",
+    roomCode
+  );
 
   const roomSnap =
-    await getDoc(
-      roomRef
-    );
+    await getDocFromServer(roomRef);
 
-  if (
-    !roomSnap.exists()
-  ) {
+  if (!roomSnap.exists()) {
 
-    alert(
-      "This date room no longer exists."
-    );
+    alert("This date room no longer exists.");
 
     return false;
   }
 
-  const roomData =
-    roomSnap.data();
+  const roomData = roomSnap.data();
 
-  const selectedDateIds =
-    roomData.selectedDateIds ||
-    [];
+
+  /* VERIFY PLAYER IDENTITY */
+
+  const userUid = auth.currentUser?.uid;
+
+  const expectedUid =
+    player === "player1"
+      ? roomData.player1Uid
+      : roomData.player2Uid;
 
   if (
-    selectedDateIds.length !==
-    DATES_PER_ROUND
+    !userUid ||
+    userUid !== expectedUid ||
+    roomData.accessRevoked === true ||
+    currentRoomCode !== roomCode
+  ) {
+
+    alert("This adventure is unavailable.");
+
+    return false;
+  }
+
+
+  /* RESTORE THE ORIGINAL 12 DATES */
+
+  const selectedDateIds =
+    roomData.selectedDateIds || [];
+
+  if (
+    selectedDateIds.length !== DATES_PER_ROUND
   ) {
 
     alert(
@@ -840,13 +883,10 @@ async function openGame(
     return false;
   }
 
-  loadSelectedDates(
-    selectedDateIds
-  );
+  loadSelectedDates(selectedDateIds);
 
   if (
-    dateIdeas.length !==
-    DATES_PER_ROUND
+    dateIdeas.length !== DATES_PER_ROUND
   ) {
 
     alert(
@@ -856,30 +896,84 @@ async function openGame(
     return false;
   }
 
-  hideAllScreens();
 
-  game.style.display =
-    "block";
+  /* RESTORE PLAYER'S SAVED ANSWERS */
+
+  const myChoices =
+    player === "player1"
+      ? roomData.player1Choices || {}
+      : roomData.player2Choices || {};
+
+  const myFinished =
+    player === "player1"
+      ? roomData.player1Finished === true
+      : roomData.player2Finished === true;
+
+
+  /* FIND FIRST UNANSWERED DATE */
+
+  currentDateIndex =
+    dateIdeas.findIndex(
+      idea =>
+        typeof myChoices[idea.id] !== "boolean"
+    );
+
+
+  /* PREPARE GAME SCREEN */
+
+  hideAllScreens();
 
   roomCodeText.textContent =
     `Date code: ${roomCode}`;
 
-  yesButton.style.display =
-    "block";
 
-  noButton.style.display =
-    "block";
+  /* ALREADY FINISHED YES / NO ROUND */
 
-  showDateIdea();
+  if (myFinished) {
 
-  startRoomListener(
-    roomCode
-  );
+    showWaitingScreen();
+
+  }
+
+
+  /* ALL ANSWERS SAVED BUT COMPLETION INTERRUPTED */
+
+  else if (currentDateIndex === -1) {
+
+    currentDateIndex = dateIdeas.length;
+
+    showWaitingScreen();
+
+    await finishPlayer();
+
+  }
+
+
+  /* RESUME FIRST UNANSWERED DATE */
+
+  else {
+
+    game.style.display = "block";
+
+    yesButton.style.display = "block";
+
+    noButton.style.display = "block";
+
+    yesButton.disabled = false;
+
+    noButton.disabled = false;
+
+    showDateIdea();
+
+  }
+
+
+  /* RESTORE LIVE ADVENTURE STATE */
+
+  startRoomListener(roomCode);
 
   return true;
 }
-
-
 /* -----------------------------
    FIND MUTUAL MATCHES
 ----------------------------- */
@@ -2585,31 +2679,42 @@ backToDashboardButton.addEventListener(
   }
 );
 
+/* ==========================================
+   CALENDAR SAVE PROTECTION
+========================================== */
 
-/* -----------------------------
+let calendarSaveInProgress = false;
+
+
+/* ==========================================
    DATE CONCIERGE
------------------------------ */
+========================================== */
+
 function showConcierge(
   roomData,
   winningIdea
 ) {
 
-  /* PROTECT COMPLETED ADVENTURE */
+  /* PROTECT COMPLETED ADVENTURES */
 
   if (
     !currentRoomCode ||
-    completedAdventureRoomCode ===
-      currentRoomCode
+    completedAdventureRoomCode === currentRoomCode
   ) {
 
     return;
   }
 
+
+  /* DISPLAY CONCIERGE */
+
   hideAllScreens();
-  
+
   conciergeScreen.style.display =
     "block";
 
+
+  /* STORE ACTIVE DATE INFORMATION */
 
   currentConciergeRoomData =
     roomData;
@@ -2618,49 +2723,61 @@ function showConcierge(
     winningIdea;
 
 
-  const dateText =
-    formatSchedule(
-      roomData.finalScheduledDate,
-      roomData.finalScheduledTime
-    );
+  /* FORMAT SCHEDULE */
+
+  const dateText = formatSchedule(
+    roomData.finalScheduledDate,
+    roomData.finalScheduledTime
+  );
 
 
-  conciergeDateCard.innerHTML = `
+  /* DISPLAY WINNING DATE */
 
-    <h2>
-      ${winningIdea.title}
-    </h2>
+  const title =
+    document.createElement("h2");
 
-    <p>
-      ${winningIdea.description}
-    </p>
+  title.textContent =
+    winningIdea.title;
 
-    <div class="concierge-date-time">
+  const description =
+    document.createElement("p");
 
-      <strong>
-        ${dateText}
-      </strong>
+  description.textContent =
+    winningIdea.description || "";
 
-    </div>
-  `;
+  const dateTime =
+    document.createElement("div");
 
+  dateTime.className =
+    "concierge-date-time";
+
+  const dateLabel =
+    document.createElement("strong");
+
+  dateLabel.textContent =
+    dateText;
+
+  dateTime.appendChild(dateLabel);
+
+  conciergeDateCard.replaceChildren(
+    title,
+    description,
+    dateTime
+  );
+
+
+  /* RESPECT ACTIVE SAVE LOCK */
 
   addToCalendarButton.disabled =
-    false;
+    calendarSaveInProgress;
 
   addToCalendarButton.style.display =
     "block";
 
   calendarSaveMessage.style.display =
     "none";
+
 }
-
-
-/* ==========================================
-   CALENDAR SAVE PROTECTION
-========================================== */
-
-let calendarSaveInProgress = false;
 
 
 /* ==========================================
@@ -2673,6 +2790,7 @@ async function saveDateToCalendar() {
   /* PREVENT DUPLICATE SAVES */
 
   if (calendarSaveInProgress) {
+
     return;
   }
 
@@ -2694,6 +2812,7 @@ async function saveDateToCalendar() {
     !roomCode ||
     completedAdventureRoomCode === roomCode
   ) {
+
     return;
   }
 
@@ -2702,7 +2821,9 @@ async function saveDateToCalendar() {
 
   if (!roomData || !winningIdea) {
 
-    alert("We couldn't find the date information.");
+    alert(
+      "We couldn't find the date information."
+    );
 
     return;
   }
@@ -2712,7 +2833,9 @@ async function saveDateToCalendar() {
     !roomData.finalScheduledTime
   ) {
 
-    alert("The date needs to be scheduled first.");
+    alert(
+      "The date needs to be scheduled first."
+    );
 
     return;
   }
@@ -2722,7 +2845,9 @@ async function saveDateToCalendar() {
     !roomData.player2Uid
   ) {
 
-    alert("Both players must join before saving.");
+    alert(
+      "Both players must join before saving."
+    );
 
     return;
   }
@@ -2735,7 +2860,9 @@ async function saveDateToCalendar() {
     userUid !== roomData.player1Uid
   ) {
 
-    alert("Only the date planner can add this date.");
+    alert(
+      "Only the date planner can add this date."
+    );
 
     return;
   }
@@ -2763,7 +2890,7 @@ async function saveDateToCalendar() {
     );
 
 
-    /* CHECK FOR EXISTING CALENDAR EVENT */
+    /* CHECK FIREBASE FOR EXISTING EVENT */
 
     const existingEvent =
       await getDocFromServer(calendarEventRef);
@@ -2776,11 +2903,12 @@ async function saveDateToCalendar() {
       auth.currentUser?.uid !== userUid ||
       completedAdventureRoomCode === roomCode
     ) {
+
       return;
     }
 
 
-    /* PREVENT OVERWRITING SAVED EVENTS */
+    /* PROTECT EXISTING CALENDAR EVENTS */
 
     if (existingEvent.exists()) {
 
@@ -2805,7 +2933,7 @@ async function saveDateToCalendar() {
         )
       ) {
 
-        /* COMPLETION LISTENER HANDLES RECOVERY */
+        /* LIVE LISTENER HANDLES COMPLETION */
 
         return;
       }
@@ -2825,7 +2953,7 @@ async function saveDateToCalendar() {
 
 
     /* ==========================================
-       SAVE REAL DETAILS PRIVATELY FIRST
+       SAVE REAL DETAILS PRIVATELY
     ========================================== */
 
     if (isSurprise) {
@@ -2854,13 +2982,14 @@ async function saveDateToCalendar() {
     }
 
 
-    /* VERIFY ADVENTURE BEFORE CALENDAR WRITE */
+    /* VERIFY ACTIVE ADVENTURE AGAIN */
 
     if (
       currentRoomCode !== roomCode ||
       auth.currentUser?.uid !== userUid ||
       completedAdventureRoomCode === roomCode
     ) {
+
       return;
     }
 
@@ -2904,6 +3033,7 @@ async function saveDateToCalendar() {
       createdAt: serverTimestamp(),
 
       updatedAt: serverTimestamp()
+
     };
 
 
@@ -2916,9 +3046,8 @@ async function saveDateToCalendar() {
     );
 
 
-    /* ==========================================
-       COMPLETION HANDLED BY LIVE LISTENER
-    ========================================== */
+    /* COMPLETION HANDLED BY LIVE LISTENER */
+
 
   } catch (error) {
 
@@ -2954,14 +3083,14 @@ async function saveDateToCalendar() {
       completedAdventureRoomCode !== roomCode
     ) {
 
-      addToCalendarButton.disabled =
-  calendarSaveInProgress;
+      addToCalendarButton.disabled = false;
 
     }
 
   }
 
 }
+
 
 /* -----------------------------
    ADD TO CALENDAR BUTTON
@@ -4616,71 +4745,217 @@ noButton
     }
   );
 
-/* =====================================
+/* ==========================================
    AUTOMATIC PARTNER GAME JOIN
-===================================== */
+   ADVENTURE RESUME SUPPORT
+========================================== */
 
 async function autoJoinPartnerGame() {
 
-    const params = new URLSearchParams(
-        window.location.search
+  /* READ ADVENTURE URL */
+
+  const params = new URLSearchParams(
+    window.location.search
+  );
+
+  const requestedRoom =
+    params.get("room");
+
+  if (!requestedRoom) {
+
+    return;
+  }
+
+  const roomCode =
+    requestedRoom.trim().toUpperCase();
+
+
+  /* VALIDATE ROOM CODE */
+
+  if (!/^[A-HJ-NP-Z2-9]{6}$/.test(roomCode)) {
+
+    alert("Invalid game invitation.");
+
+    return;
+  }
+
+
+  /* WAIT FOR FIREBASE AUTHENTICATION */
+
+  await auth.authStateReady();
+
+  const user = auth.currentUser;
+
+  if (!user || user.isAnonymous) {
+
+    alert(
+      "Please log in to open your adventure."
     );
 
-    const roomCode = params.get("room");
+    return;
+  }
 
-    if (!roomCode) {
-        return;
+
+  /* VERIFY PARTNER CONNECTION */
+
+  const verifiedCouple =
+    await getVerifiedCouple(user);
+
+  if (!verifiedCouple) {
+
+    alert(
+      "You need an active partner connection."
+    );
+
+    return;
+  }
+
+
+  /* LOAD ADVENTURE */
+
+  const roomRef = doc(
+    db,
+    "datePlannerRooms",
+    roomCode
+  );
+
+  const roomSnap =
+    await getDocFromServer(roomRef);
+
+  if (!roomSnap.exists()) {
+
+    alert(
+      "This adventure could not be found."
+    );
+
+    return;
+  }
+
+  const roomData = roomSnap.data();
+
+
+  /* VERIFY ADVENTURE ACCESS */
+
+  if (
+    roomData.coupleId !== verifiedCouple.coupleId ||
+    roomData.accessRevoked === true ||
+    roomData.selectedDateIds?.length !== DATES_PER_ROUND ||
+    auth.currentUser?.uid !== user.uid
+  ) {
+
+    alert(
+      "This adventure is unavailable."
+    );
+
+    return;
+  }
+
+
+  /* ==========================================
+     PLAYER 1 — RESUME OWN ADVENTURE
+  ========================================== */
+
+  if (
+    roomData.player1Uid === user.uid &&
+    (
+      roomData.player2Uid === null ||
+      roomData.player2Uid === verifiedCouple.partnerUid
+    )
+  ) {
+
+    await openGame(
+      roomCode,
+      "player1"
+    );
+
+    return;
+  }
+
+
+  /* ==========================================
+     PLAYER 2 — RESUME EXISTING ADVENTURE
+  ========================================== */
+
+  if (
+    roomData.player2Uid === user.uid &&
+    roomData.player1Uid === verifiedCouple.partnerUid
+  ) {
+
+    /* REPAIR INTERRUPTED INVITATION UPDATE */
+
+    try {
+
+      await updateGameInvitationStatus(
+        roomCode,
+        "in-progress"
+      );
+
+    } catch (invitationError) {
+
+      console.error(
+        "Unable to reconcile invitation:",
+        invitationError
+      );
+
     }
 
-    if (!/^[A-HJ-NP-Z2-9]{6}$/.test(
-        roomCode.trim().toUpperCase()
-    )) {
-        alert("Invalid game invitation.");
-        return;
-    }
 
-    await auth.authStateReady();
+    /* RESUME SAVED PROGRESS */
 
-    if (
-        !auth.currentUser ||
-        auth.currentUser.isAnonymous
-    ) {
-        alert(
-            "Please log in to join your partner."
-        );
+    await openGame(
+      roomCode,
+      "player2"
+    );
 
-        return;
-    }
+    return;
+  }
+
+
+  /* ==========================================
+     PLAYER 2 — JOIN NEW ADVENTURE
+  ========================================== */
+
+  if (
+    roomData.player2Uid === null &&
+    roomData.player1Uid === verifiedCouple.partnerUid
+  ) {
 
     hideAllScreens();
 
-    joinScreen.style.display = "block";
+    joinScreen.style.display =
+      "block";
 
     roomCodeInput.value =
-    roomCode.trim().toUpperCase();
+      roomCode;
 
-params.delete("room");
+    joinButton.click();
 
-const cleanUrl = new URL(window.location.href);
+    return;
+  }
 
-cleanUrl.search = params.toString();
 
-window.history.replaceState(
-    window.history.state,
-    "",
-    cleanUrl.toString()
-);
+  /* REJECT UNAUTHORIZED ACCESS */
 
-joinButton.click();
+  alert(
+    "You do not have access to this adventure."
+  );
+
 }
+
+
+/* ==========================================
+   OPEN REQUESTED ADVENTURE
+========================================== */
 
 autoJoinPartnerGame().catch(error => {
 
-    console.error(
-        "Automatic game join failed:",
-        error
-    );
+  console.error(
+    "Unable to open adventure:",
+    error
+  );
 
-    alert("Unable to open your game invitation.");
+  alert(
+    "Unable to open your adventure. Please try again."
+  );
 
 });
